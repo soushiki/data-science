@@ -1,0 +1,44 @@
+{
+  "datasets": [
+    {
+      "id": "9vha-vh9n",
+      "name": "Hurto motocicletas + automotores",
+      "url": "https://www.datos.gov.co/api/views/9vha-vh9n/rows.csv?accessType=DOWNLOAD",
+      "downloaded_at_utc": "2026-12-15T12:34:58+00:00",
+      "bytes": 225183,
+      "rows": 2010,
+      "sha256": "ca6349fddeee6353daf5e40f40d0ba1df536c704e35756c5fdfeb409d75a93b0",
+      "fixture": true
+    },
+    {
+      "id": "6sqw-8cg5",
+      "name": "Hurto residencias + entidades comerciales",
+      "url": "https://www.datos.gov.co/api/views/6sqw-8cg5/rows.csv?accessType=DOWNLOAD",
+      "downloaded_at_utc": "2026-12-15T12:40:01+00:00",
+      "bytes": 228834,
+      "rows": 2000,
+      "sha256": "c747303e312e5fb5eff2c8086b5905f8bf4083abcca40c94755a062b78556b41",
+      "fixture": true
+    },
+    {
+      "id": "d4fr-sbn2",
+      "name": "Hurto abigeato + entidades financieras + piratería terrestre",
+      "url": "https://www.datos.gov.co/api/views/d4fr-sbn2/rows.csv?accessType=DOWNLOAD",
+      "downloaded_at_utc": "2026-12-15T12:41:54+00:00",
+      "bytes": 191334,
+      "rows": 2000,
+      "sha256": "feeaa70f9371cd6b3a1409af9d52b33cc484349fd4c8af968f7bc5e491115c20",
+      "fixture": true
+    },
+    {
+      "id": "gdxc-w37w",
+      "name": "DANE DIVIPOLA municipios",
+      "url": "https://www.datos.gov.co/api/views/gdxc-w37w/rows.csv?accessType=DOWNLOAD",
+      "downloaded_at_utc": "2026-12-15T12:41:58+00:00",
+      "bytes": 70850,
+      "rows": 1122,
+      "sha256": "159b4b84595a11be5bf623fdf25c6fd5c9ac8c3ed898cf7928b2b3f321b9b492",
+      "fixture": true
+    }
+  ]
+}

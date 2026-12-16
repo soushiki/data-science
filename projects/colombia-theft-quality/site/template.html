@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much of Colombia's police theft data can you use as-is?</title>
+<meta name="description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
+<link rel="canonical" href="https://soushiki.github.io/data-science/colombia-theft-quality/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How much of Colombia's police theft data can you use as-is?">
+<meta property="og:description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
+<meta property="og:url" content="https://soushiki.github.io/data-science/colombia-theft-quality/">
+<meta property="og:image" content="https://soushiki.github.io/data-science/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How much of Colombia's police theft data can you use as-is?">
+<meta name="twitter:description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
+<meta name="twitter:image" content="https://soushiki.github.io/data-science/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"How much of Colombia's police theft data can you use as-is?","description":"55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.","url":"https://soushiki.github.io/data-science/colombia-theft-quality/","inLanguage":["en","es"],"isPartOf":{"@type":"WebSite","url":"https://soushiki.github.io/data-science/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --ink:#1c1b19; --muted:#6b6862; --line:#e4e1da;
+  --accent:#c2410c; --accent-soft:#fde6d9; --cool:#3b5b7a; --cool-soft:#dfe7ef; --gray:#a8a49c;
+  --mark-gray:#85817a; --good:#2f7d5b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141412; --surface:#1d1c1a; --ink:#ecebe7; --muted:#a19d95; --line:#33312d;
+    --accent:#ff7a3d; --accent-soft:#3a2418; --cool:#8fb3d6; --cool-soft:#1f2a35; --gray:#6d6a64; --good:#5fbf92;
+    --mark-gray:#a19d95;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141412; --surface:#1d1c1a; --ink:#ecebe7; --muted:#a19d95; --line:#33312d;
+  --accent:#ff7a3d; --accent-soft:#3a2418; --cool:#8fb3d6; --cool-soft:#1f2a35; --gray:#6d6a64; --good:#5fbf92;
+  --mark-gray:#a19d95;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+a:hover{color:var(--accent)}
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-60px;background:var(--surface);border:1px solid var(--line);padding:8px 12px;border-radius:8px;z-index:10}
+.skip:focus{top:8px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-size:14px}
+.sw{display:flex;gap:6px}
+.sw button{font:500 13px "JetBrains Mono",monospace;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.sw button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header.hero{padding:0 0 40px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;letter-spacing:-.025em;margin:24px 0 18px;max-width:22ch}
+.answer{font-size:clamp(17px,2vw,21px);max-width:62ch;margin:0}
+.answer b{color:var(--accent);font-size:1.5em;font-variant-numeric:tabular-nums}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0 0 14px;max-width:30ch}
+h3{font-size:15px;margin:0 0 4px}
+p{max-width:68ch}
+.muted{color:var(--muted)}
+.body{overflow-wrap:anywhere}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.card .sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0}
+.tile .v{font:600 28px/1.1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--muted);margin-top:6px}
+.tile.hl{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:24px}
+/* bilingual text: both languages share one grid cell, so a switch never moves the layout */
+.bi{display:inline-grid}
+.bi.blk{display:grid}
+.bi>[data-l]{grid-area:1/1}
+.bi.num{justify-items:end}
+.bi.num>[data-l]{text-align:right}
+[data-l="es"]{visibility:hidden}
+html[lang="es"] [data-l="es"]{visibility:visible}
+html[lang="es"] [data-l="en"]{visibility:hidden}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:Inter,sans-serif;fill:var(--muted);font-size:11px}
+svg .val{font:500 12px "JetBrains Mono",monospace;fill:var(--ink)}
+svg .rl{fill:var(--ink);font-size:12px}
+.scroll{overflow-x:auto;max-width:100%;overflow-wrap:normal}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.04em}
+td.l,th.l{text-align:left}
+td .bi,th .bi{vertical-align:top}
+td.hi{background:var(--accent-soft);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+code,.mono{font:13px "JetBrains Mono",monospace}
+code{background:var(--line);padding:1px 5px;border-radius:4px}
+.mono{font-variant-numeric:tabular-nums}
+.break-n{font:600 14px "JetBrains Mono",monospace;color:var(--accent)}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lists{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}
+.lists ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.lists .scroll{max-height:22em;overflow-y:auto}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:600}
+ol.steps{padding-left:20px;max-width:68ch}
+.card{transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+@media (prefers-reduced-motion: reduce){.card{transition:none}.card:hover{transform:none}}
+footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
+@media (max-width:820px){
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .grid2,.lists{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span class="bi"><span data-l="en">Skip to content</span><span data-l="es" lang="es" aria-hidden="true">Saltar al contenido</span></span></a>
+<header class="hero"><div class="wrap">
+  <div class="topbar">
+    <a id="back" href="../"><span class="bi"><span data-l="en">← All projects</span><span data-l="es" lang="es" aria-hidden="true">← Todos los proyectos</span></span></a>
+    <div class="sw" role="group" aria-label="Language / Idioma"><button type="button" data-set="en" aria-pressed="true">EN</button><button type="button" data-set="es" aria-pressed="false">ES</button></div>
+  </div>
+  <h1><span class="bi blk"><span data-l="en">How much of Colombia's police theft data can you use as-is?</span><span data-l="es" lang="es" aria-hidden="true">¿Cuánto de los datos de hurto de la Policía se puede usar tal cual?</span></span></h1>
+  <p class="answer body" id="answer"></p>
+</div></header>
+<main id="main"><div class="wrap">
+  <section id="s-summary" aria-labelledby="h-summary">
+    <h2 id="h-summary"></h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+  <section id="s-rules" aria-labelledby="h-rules">
+    <h2 id="h-rules"></h2>
+    <p class="body" id="rules-text"></p>
+    <div class="card"><div id="rules-chart"></div></div>
+    <h3 style="margin-top:24px" id="h-ex"></h3>
+    <div class="scroll" id="ex-wrap" tabindex="0" role="region"></div>
+  </section>
+  <section id="s-unknown" aria-labelledby="h-unknown">
+    <h2 id="h-unknown"></h2>
+    <div class="scroll" id="unk-wrap" tabindex="0" role="region"></div>
+    <p class="body" id="unk-text"></p>
+  </section>
+  <section id="s-breaks" aria-labelledby="h-breaks">
+    <h2 id="h-breaks"></h2>
+    <p class="body" id="breaks-text"></p>
+    <div class="grid3" id="breaks-grid"></div>
+    <details><summary id="br-sum"></summary>
+      <div class="scroll" id="br-wrap" tabindex="0" role="region"></div>
+    </details>
+  </section>
+  <section id="s-changes" aria-labelledby="h-changes">
+    <h2 id="h-changes"></h2>
+    <div class="scroll" id="chg-wrap" tabindex="0" role="region"></div>
+    <h3 style="margin-top:32px" id="h-nm"></h3>
+    <p class="body" id="nm-text"></p>
+    <div class="lists" id="nm-lists"></div>
+    <h3 style="margin-top:32px" id="h-rep"></h3>
+    <p class="body" id="rep-text"></p>
+  </section>
+  <section id="s-method" aria-labelledby="h-method">
+    <h2 id="h-method"></h2>
+    <ol class="steps body" id="steps"></ol>
+    <p class="body" id="method-meta"></p>
+    <div class="scroll" id="src-wrap" tabindex="0" role="region"></div>
+    <p class="body" id="links"></p>
+  </section>
+</div></main>
+<footer><div class="wrap"><span class="bi blk"><span data-l="en">Data: datos.gov.co, Policía Nacional theft datasets (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) and DANE DIVIPOLA (gdxc-w37w). Built with Python, pandas, pandera and SQLAlchemy. Charts are hand-drawn SVG with no dependencies.</span><span data-l="es" lang="es" aria-hidden="true">Datos: datos.gov.co, conjuntos de hurto de la Policía Nacional (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) y DIVIPOLA del DANE (gdxc-w37w). Construido con Python, pandas, pandera y SQLAlchemy. Los gráficos son SVG dibujados a mano, sin dependencias.</span></span></div></footer>
+
+<script>
+const D = /*__DATA__*/null;
+const NF = {en: new Intl.NumberFormat('en-US'), es: new Intl.NumberFormat('es-CO')};
+const n0 = (v, l) => NF[l].format(v);
+const nd = (v, d, l) => v.toLocaleString(l === 'es' ? 'es-CO' : 'en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pc = (v, l) => nd(v, 1, l) + (l === 'es' ? ' %' : '%');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// B: inline bilingual, BB: block bilingual, BN: numeric (right-aligned). f(l) returns the HTML for one language.
+const mk = (cls, f) => `<span class="bi ${cls}"><span data-l="en">${f('en')}</span><span data-l="es" lang="es" aria-hidden="true">${f('es')}</span></span>`;
+const B = f => mk('', f), BB = f => mk('blk', f), BN = f => mk('num', f);
+const T = o => B(l => o[l]);
+const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+const SRC = D.per_source, TOT = D.totals;
+const SRC_IDS = Object.keys(SRC);
+const GEO = {en: {}, es: {}};
+
+const SEC = {
+  summary: {en: 'Rows read, kept, rejected and usable', es: 'Filas leídas, conservadas, rechazadas y usables'},
+  rules: {en: 'Rejected rows by rule', es: 'Filas rechazadas por regla'},
+  unknown: {en: 'Unknown fields by source', es: 'Campos desconocidos por fuente'},
+  breaks: {en: 'Series breaks per source', es: 'Quiebres de serie por fuente'},
+  changes: {en: 'What I changed and why', es: 'Qué cambié y por qué'},
+  method: {en: 'Method and links', es: 'Método y enlaces'}
+};
+for (const k in SEC) set('h-' + k, T(SEC[k]));
+
+// answer sentence
+set('answer', BB(l => l === 'en'
+  ? `<b>${pc(TOT.usable_pct, l)}</b> of ${n0(TOT.read, l)} rows can be used as-is: they pass every check and have gender, age group and weapon filled in.`
+  : `El <b>${pc(TOT.usable_pct, l)}</b> de ${n0(TOT.read, l)} filas se puede usar tal cual: pasan todas las validaciones y tienen género, grupo etario y arma registrados.`));
+
+// summary tiles
+const TILES = [
+  ['read', {en: 'Read', es: 'Leídas'}],
+  ['kept', {en: 'Kept (passed all reject rules)', es: 'Conservadas (pasaron todas las reglas de rechazo)'}],
+  ['rejected', {en: 'Rejected', es: 'Rechazadas'}],
+  ['usable', {en: 'Usable as-is', es: 'Usables tal cual'}]];
+set('tiles', TILES.map(([k, lab]) => `<div class="card tile${k === 'usable' ? ' hl' : ''}"><div class="v">${BN(l => n0(TOT[k], l))}</div><div class="l">${T(lab)}</div></div>`).join(''));
+
+// rules bar chart
+const RK = Object.keys(D.rejected_by_rule);
+const rmax = Math.max(1, ...RK.map(r => D.rejected_by_rule[r].total));
+const RW = 600, RH = 46;
+let svg = `<svg viewBox="0 0 ${RW} ${RK.length * RH}" role="img" data-al-en="Bar chart of rows rejected by rule R1 to R6. Values are in the labels." data-al-es="Gráfico de barras de filas rechazadas por regla R1 a R6. Los valores están en las etiquetas.">`;
+RK.forEach((r, i) => {
+  const y = i * RH, v = D.rejected_by_rule[r].total, w = Math.round(v / rmax * 440);
+  const nm = D.rules[r];
+  svg += ['en', 'es'].map(l => `<text data-l="${l}" class="rl" x="0" y="${y + 14}">${r} ${esc(l === 'en' ? nm.name_en : nm.name_es)}</text>`).join('');
+  if (w) svg += `<rect x="0" y="${y + 22}" width="${w}" height="14" rx="3" fill="var(--cool)"/>`;
+  svg += ['en', 'es'].map(l => `<text data-l="${l}" class="val" x="${w + 8}" y="${y + 34}">${n0(v, l)}</text>`).join('');
+});
+set('rules-chart', svg + '</svg>');
+const rsum = RK.reduce((t, r) => t + D.rejected_by_rule[r].total, 0);
+const fewK = l => (TOT.read / 1e6).toLocaleString(l === 'es' ? 'es-CO' : 'en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+set('rules-text', BB(l => l === 'en'
+  ? `Only ${n0(TOT.rejected, l)} of ${fewK(l)} million rows fail a rule.${rsum !== TOT.rejected ? ` A row can fail more than one rule, so the bars add up to ${n0(rsum, l)}.` : ''} Examples of the rejected values:`
+  : `Solo ${n0(TOT.rejected, l)} de ${fewK(l)} millones de filas incumplen una regla.${rsum !== TOT.rejected ? ` Una fila puede incumplir más de una regla, por eso las barras suman ${n0(rsum, l)}.` : ''} Ejemplos de los valores rechazados:`));
+set('h-ex', T({en: 'Examples', es: 'Ejemplos'}));
+const trHead = cells => `<thead><tr>${cells.map((c, i) => `<th scope="col" class="${c[1] || ''}">${T(c[0])}</th>`).join('')}</tr></thead>`;
+set('ex-wrap', `<table>${trHead([[{en: 'Source', es: 'Fuente'}, 'l'], [{en: 'Column', es: 'Columna'}, 'l'], [{en: 'Value', es: 'Valor'}, 'l']])}<tbody>${
+  D.examples.map(e => `<tr><td class="mono">${esc(e.fuente)}</td><td class="mono">${esc(e.columna)}</td><td class="l mono">${esc(e.valor)}</td></tr>`).join('')}</tbody></table>`);
+
+// unknown fields by source
+const fcol = c => Object.values(D.flags).find(f => f.column === c);
+const UCOLS = [
+  [{en: 'Gender unknown', es: 'Género desconocido'}, s => fcol('f_genero').per_source[s].pct_of_kept],
+  [{en: 'Age group unknown', es: 'Grupo etario desconocido'}, s => fcol('f_edad').per_source[s].pct_of_kept],
+  [{en: 'Weapon unknown', es: 'Arma desconocida'}, s => fcol('f_arma').per_source[s].pct_of_kept],
+  [{en: 'Usable as-is', es: 'Usables tal cual'}, s => SRC[s].usable_pct]];
+const umax = UCOLS.map(c => Math.max(...SRC_IDS.map(s => c[1](s))));
+set('unk-wrap', `<table><thead><tr><th scope="col" class="l">${T({en: 'Source', es: 'Fuente'})}</th>${UCOLS.map(c => `<th scope="col">${T(c[0])}</th>`).join('')}</tr></thead><tbody>${
+  SRC_IDS.map(s => `<tr><th scope="row" class="l" style="font-weight:500;color:var(--ink)">${esc(SRC[s].name)}<br><span class="mono muted">${s}</span></th>${
+    UCOLS.map((c, i) => { const v = c[1](s), hi = v === umax[i];
+      return `<td class="${hi ? 'hi' : ''}">${BN(l => pc(v, l))}${hi ? `<span class="sr">${T({en: ' (highest)', es: ' (más alto)'})}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`);
+const g = fcol('f_genero').per_source['6sqw-8cg5'].pct_of_kept;
+set('unk-text', BB(l => l === 'en'
+  ? `The homes and businesses source (6sqw-8cg5) lacks gender on ${pc(g, l)} of rows. This drives the headline. The highest value in each column is in bold with a shaded cell.`
+  : `La fuente de residencias y comercios (6sqw-8cg5) no tiene género en el ${pc(g, l)} de las filas. Esto determina el titular. El valor más alto de cada columna está en negrita y con celda sombreada.`));
+
+// series breaks
+const SH = 150, PL = 44, PR = 352, PT = 20, PB = 120;
+const lineChart = s => {
+  const n = s.months.length, mx = Math.max(...s.counts, 1);
+  const x = i => PL + (PR - PL) * (n > 1 ? i / (n - 1) : 0), y = v => PB - (PB - PT) * v / mx;
+  const p0 = s.months.findIndex(m => m.startsWith(String(D.window.partial_year)));
+  const pt = i => `${x(i).toFixed(1)},${y(s.counts[i]).toFixed(1)}`;
+  const upto = p0 < 0 ? n : p0;
+  let h = `<svg viewBox="0 0 360 ${SH}" role="img" data-al-en="Monthly counts for ${esc(s.tipo_de_hurto)} from ${s.months[0]} to ${s.months[n - 1]}: ${s.breaks.length} series breaks, marked with circles." data-al-es="Conteo mensual de ${esc(s.tipo_de_hurto)} de ${s.months[0]} a ${s.months[n - 1]}: ${s.breaks.length} quiebres de serie, marcados con círculos.">`;
+  [0, .5, 1].forEach(f => { const yy = y(mx * f);
+    h += `<line x1="${PL}" x2="${PR}" y1="${yy}" y2="${yy}" stroke="var(--gray)" stroke-width="1"/>`; });
+  [0, 1].forEach(f => { h += ['en', 'es'].map(l => `<text data-l="${l}" x="${PL - 6}" y="${y(mx * f) + 4}" text-anchor="end">${n0(Math.round(mx * f), l)}</text>`).join(''); });
+  s.months.forEach((m, i) => { if (m.endsWith('-01') && (+m.slice(0, 4)) % 4 === 0)
+    h += `<text x="${x(i)}" y="${SH - 14}" text-anchor="middle">${m.slice(0, 4)}</text>`; });
+  if (p0 >= 0) {
+    h += `<rect x="${x(p0)}" y="${PT}" width="${PR - x(p0)}" height="${PB - PT}" fill="var(--cool-soft)"/>`;
+    h += ['en', 'es'].map(l => `<text data-l="${l}" x="${PR}" y="${PT - 6}" text-anchor="end">${l === 'en' ? '2026 partial' : '2026 parcial'}</text>`).join('');
+  }
+  h += `<polyline fill="none" stroke="var(--cool)" stroke-width="2" points="${s.counts.slice(0, Math.min(n, upto + 1)).map((_, i) => pt(i)).join(' ')}"/>`;
+  if (p0 > 0) h += `<polyline fill="none" stroke="var(--cool)" stroke-width="2" stroke-dasharray="4 3" points="${s.counts.slice(p0 - 1).map((_, i) => pt(p0 - 1 + i)).join(' ')}"/>`;
+  s.breaks.forEach(b => { const i = s.months.indexOf(b.month);
+    if (i >= 0) h += `<circle cx="${x(i)}" cy="${y(s.counts[i])}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`; });
+  return h + '</svg>';
+};
+set('breaks-text', BB(l => l === 'en'
+  ? 'A break is a month with fewer than 50% or more than 200% of the median of the 12 months before it. Circles mark the breaks. The shaded part is 2026, which covers January to October only.'
+  : 'Un quiebre es un mes con menos del 50 % o más del 200 % de la mediana de los 12 meses anteriores. Los círculos marcan los quiebres. La parte sombreada es 2026, que cubre solo enero a octubre.'));
+set('breaks-grid', D.series.map(s => `<div class="card"><div class="hd"><h3>${esc(s.tipo_de_hurto)}</h3><span class="break-n">${B(l => l === 'en' ? `${s.breaks.length} ${s.breaks.length === 1 ? 'break' : 'breaks'}` : `${s.breaks.length} ${s.breaks.length === 1 ? 'quiebre' : 'quiebres'}`)}</span></div><p class="sub mono">${esc(s.fuente)}</p>${lineChart(s)}</div>`).join(''));
+set('br-sum', T({en: 'Table of every break', es: 'Tabla de todos los quiebres'}));
+const brows = D.series.flatMap(s => s.breaks.map(b => ({s, b})));
+set('br-wrap', `<table>${trHead([[{en: 'Series', es: 'Serie'}, 'l'], [{en: 'Month', es: 'Mes'}, 'l'], [{en: 'Count', es: 'Conteo'}], [{en: 'Median of prior 12', es: 'Mediana de los 12 previos'}], [{en: 'Ratio', es: 'Razón'}]])}<tbody>${
+  brows.map(({s, b}) => `<tr><td class="l">${esc(s.tipo_de_hurto)}</td><td class="l mono">${b.month}</td><td>${BN(l => n0(b.count, l))}</td><td>${BN(l => nd(b.median_prev12, 1, l))}</td><td>${BN(l => nd(b.ratio, 2, l))}</td></tr>`).join('')}</tbody></table>`);
+
+// map changes
+const FIELD = {tipo_de_hurto: {en: 'Theft type', es: 'Tipo de hurto'}, armas_medios: {en: 'Weapon', es: 'Arma'}, genero: {en: 'Gender', es: 'Género'},
+  grupo_etario: {en: 'Age group', es: 'Grupo etario'}, municipio: {en: 'Municipality', es: 'Municipio'}, departamento: {en: 'Department', es: 'Departamento'}};
+const CHG = {
+  "tipo_de_hurto|prefix 'ARTÍCULO 239. ' removed": {en: 'prefix “ARTÍCULO 239. ” removed', es: 'se quitó el prefijo «ARTÍCULO 239. »'},
+  'armas_medios|NO REPORTADO -> SIN DATO': {en: '“NO REPORTADO” renamed “SIN DATO”', es: '«NO REPORTADO» renombrado «SIN DATO»'},
+  'genero|(blank) -> SIN DATO': {en: 'blank filled with “SIN DATO”', es: 'vacío reemplazado por «SIN DATO»'},
+  'genero|NO REPORTA -> SIN DATO': {en: '“NO REPORTA” renamed “SIN DATO”', es: '«NO REPORTA» renombrado «SIN DATO»'},
+  'grupo_etario|(blank) -> SIN DATO': {en: 'blank filled with “SIN DATO”', es: 'vacío reemplazado por «SIN DATO»'},
+  "municipio|' (CT)' removed -> es_capital": {en: 'suffix “ (CT)” removed and the row marked as capital', es: 'se quitó el sufijo « (CT)» y la fila se marcó como capital'},
+  'departamento|label mapped to cod_dpto': {en: 'name mapped to the DIVIPOLA department code', es: 'nombre asignado al código de departamento DIVIPOLA'},
+  'departamento|label not in table': {en: 'name not found in the code table', es: 'nombre no encontrado en la tabla de códigos'}
+};
+const WEAPON = {en: 'merged into “ARMA BLANCA / CORTOPUNZANTE”', es: 'unido a «ARMA BLANCA / CORTOPUNZANTE»'};
+const chgText = k => {
+  if (CHG[k]) return T(CHG[k]);
+  if (k.startsWith('armas_medios|') && k.endsWith('-> ARMA BLANCA / CORTOPUNZANTE')) {
+    const from = k.split('|')[1].split(' -> ')[0];
+    return B(l => `“${esc(from)}” ${WEAPON[l]}`);
+  }
+  return esc(k.split('|')[1] || k);
+};
+const mk_ = Object.keys(D.map_changes).filter(k => D.map_changes[k] > 0).sort((a, b) => D.map_changes[b] - D.map_changes[a]);
+set('chg-wrap', `<table>${trHead([[{en: 'Field', es: 'Campo'}, 'l'], [{en: 'Change', es: 'Cambio'}, 'l'], [{en: 'Rows', es: 'Filas'}]])}<tbody>${
+  mk_.map(k => { const f = k.split('|')[0];
+    return `<tr><td class="l">${FIELD[f] ? T(FIELD[f]) : esc(f)}</td><td class="l">${chgText(k)}</td><td>${BN(l => n0(D.map_changes[k], l))}</td></tr>`; }).join('')}</tbody></table>`);
+
+// name mismatch
+const NM = D.name_mismatch, F4 = D.flags.F4.total, KS = NM.kinds;
+set('h-nm', T({en: 'Municipality names that differ from DIVIPOLA', es: 'Nombres de municipio que difieren de DIVIPOLA'}));
+set('nm-text', BB(l => l === 'en'
+  ? `The municipality name in the file differs from the official DIVIPOLA name for that code on ${n0(F4, l)} rows; the code wins.`
+  : `El nombre del municipio en el archivo difiere del nombre oficial DIVIPOLA de ese código en ${n0(F4, l)} filas; manda el código.`));
+const nmList = (kind, head) => `<div class="card"><h3>${B(l => head(l))}</h3><div class="scroll" tabindex="0" role="region" data-al-en="List of names" data-al-es="Lista de nombres"><ul>${
+  NM.pairs.filter(p => p.kind === kind).map(p => `<li>${esc(p.source_name)} → ${esc(p.official_name)} (${esc(p.dpto_name)})</li>`).join('')}</ul></div></div>`;
+set('nm-lists',
+  nmList('other_spelling', l => l === 'en' ? `Same place, other spelling (${n0(KS.other_spelling.pairs, l)} names, ${n0(KS.other_spelling.rows, l)} rows)` : `Mismo lugar, otra escritura (${n0(KS.other_spelling.pairs, l)} nombres, ${n0(KS.other_spelling.rows, l)} filas)`) +
+  nmList('other_place', l => l === 'en' ? `Name of a different municipality (${n0(KS.other_place.pairs, l)} names, ${n0(KS.other_place.rows, l)} rows)` : `Nombre de otro municipio (${n0(KS.other_place.pairs, l)} nombres, ${n0(KS.other_place.rows, l)} filas)`));
+set('h-rep', T({en: 'Repeated rows', es: 'Filas repetidas'}));
+const REP_ES = 'La fila es idéntica a una fila anterior de la misma fuente en las 9 columnas. Se conserva: no hay id de fila y dos víctimas el mismo día en el mismo municipio se ven igual.';
+set('rep-text', BB(l => l === 'en'
+  ? `${n0(D.flags.F5.total, l)} rows repeat an earlier row. ${esc(D.notes.repeated_rows)} It is not counted as a defect.`
+  : `${n0(D.flags.F5.total, l)} filas repiten una fila anterior. ${REP_ES} No se cuenta como defecto.`));
+
+// method
+const STEPS = [
+  {en: 'Fetch: 3 theft datasets and the DIVIPOLA table from datos.gov.co, with a manifest and sha256.', es: 'Descarga: 3 conjuntos de hurto y la tabla DIVIPOLA de datos.gov.co, con manifiesto y sha256.'},
+  {en: 'Standardize: read as text, map labels to one schema, drop nothing.', es: 'Estandarizar: lectura como texto, etiquetas a un solo esquema, sin descartar nada.'},
+  {en: 'Validate: pandera schema, reject rules R1 to R6, flag rules F1 to F5.', es: 'Validar: esquema pandera, reglas de rechazo R1 a R6, reglas de marca F1 a F5.'},
+  {en: 'Load: SQLAlchemy writes kept rows, rejected rows and rules to SQLite (Postgres in CI).', es: 'Cargar: SQLAlchemy escribe filas conservadas, rechazadas y reglas en SQLite (Postgres en CI).'},
+  {en: 'Report: counts by rule, source and series, then this page.', es: 'Reporte: conteos por regla, fuente y serie, y luego esta página.'}];
+set('steps', STEPS.map(s => `<li>${T(s)}</li>`).join(''));
+set('method-meta', BB(l => l === 'en'
+  ? `Validated with pandera ${esc(D.pandera_version)}. The pipeline ran in ${nd(D.run_seconds, 1, l)} s.`
+  : `Validado con pandera ${esc(D.pandera_version)}. El pipeline se ejecutó en ${nd(D.run_seconds, 1, l)} s.`));
+set('src-wrap', `<table>${trHead([[{en: 'Dataset', es: 'Conjunto'}, 'l'], [{en: 'Content', es: 'Contenido'}, 'l'], [{en: 'Rows', es: 'Filas'}], [{en: 'Extracted (UTC)', es: 'Extraído (UTC)'}, 'l']])}<tbody>${
+  D.manifest.map(m => `<tr><td class="l mono"><a href="https://www.datos.gov.co/d/${esc(m.id)}">${esc(m.id)}</a></td><td class="l">${esc(m.name)}</td><td>${BN(l => n0(m.rows, l))}</td><td class="l mono">${esc(m.date)}</td></tr>`).join('')}</tbody></table>`);
+const REPO = 'https://github.com/soushiki/data-science/tree/main/projects/colombia-theft-quality';
+set('links', `<a href="${REPO}">${T({en: 'Project folder on GitHub', es: 'Carpeta del proyecto en GitHub'})}</a> · <a href="https://github.com/soushiki/data-science/blob/main/projects/colombia-theft-quality/reports/REJECTED.md">REJECTED.md</a>`);
+
+// language switch
+let lang = 'en';
+const label = (el, l) => { const v = el.getAttribute('data-al-' + l); if (v) el.setAttribute('aria-label', v); };
+const SCROLL_LABEL = {'ex-wrap': {en: 'Examples table, scrollable', es: 'Tabla de ejemplos, desplazable'}, 'unk-wrap': {en: 'Unknown fields table, scrollable', es: 'Tabla de campos desconocidos, desplazable'},
+  'br-wrap': {en: 'Breaks table, scrollable', es: 'Tabla de quiebres, desplazable'}, 'chg-wrap': {en: 'Changes table, scrollable', es: 'Tabla de cambios, desplazable'}, 'src-wrap': {en: 'Data sources table, scrollable', es: 'Tabla de fuentes de datos, desplazable'}};
+for (const id in SCROLL_LABEL) { const e = document.getElementById(id); e.setAttribute('data-al-en', SCROLL_LABEL[id].en); e.setAttribute('data-al-es', SCROLL_LABEL[id].es); }
+function setLang(l, save) {
+  lang = l; document.documentElement.lang = l;
+  if (save) { try { localStorage.setItem('lang', l); } catch (e) {} }
+  try { const u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(null, '', u); } catch (e) {}
+  document.querySelectorAll('[data-l]').forEach(el => el.setAttribute('aria-hidden', el.dataset.l === l ? 'false' : 'true'));
+  document.querySelectorAll('.sw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
+  document.querySelectorAll('[data-al-' + l + ']').forEach(el => label(el, l));
+  document.getElementById('back').href = '../?lang=' + l;
+}
+document.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.set, true)));
+(function () {
+  let l = null;
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'es') l = q; } catch (e) {}
+  if (!l) { try { const s = localStorage.getItem('lang'); if (s === 'en' || s === 'es') l = s; } catch (e) {} }
+  if (!l) l = (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+  setLang(l, false);
+})();
+</script>
+</body>
+</html>

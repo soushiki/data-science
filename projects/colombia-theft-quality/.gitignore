@@ -1,0 +1,16 @@
+data/raw/
+data/processed/*.sqlite
+data/processed/*.pkl
+data/processed/run_state.json
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*credentials*.json

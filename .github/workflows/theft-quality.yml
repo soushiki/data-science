@@ -1,0 +1,58 @@
+name: theft-quality
+
+on:
+  push:
+    paths:
+      - "projects/colombia-theft-quality/**"
+      - ".github/workflows/theft-quality.yml"
+  pull_request:
+    paths:
+      - "projects/colombia-theft-quality/**"
+      - ".github/workflows/theft-quality.yml"
+
+defaults:
+  run:
+    working-directory: projects/colombia-theft-quality
+
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: projects/colombia-theft-quality/requirements*.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Throwaway credentials for this CI service container only. It is not reachable
+          # from outside the job and holds no real data.
+          POSTGRES_USER: theft
+          POSTGRES_PASSWORD: theft_ci_only
+          POSTGRES_DB: theft
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U theft"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://theft:theft_ci_only@localhost:5432/theft
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: projects/colombia-theft-quality/requirements*.txt
+      - run: pip install -r requirements-ci.txt
+      - run: python -m pytest -q tests/test_db.py

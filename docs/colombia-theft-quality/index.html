@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much of Colombia's police theft data can you use as-is?</title>
+<meta name="description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
+<link rel="canonical" href="https://soushiki.github.io/data-science/colombia-theft-quality/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How much of Colombia's police theft data can you use as-is?">
+<meta property="og:description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
+<meta property="og:url" content="https://soushiki.github.io/data-science/colombia-theft-quality/">
+<meta property="og:image" content="https://soushiki.github.io/data-science/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How much of Colombia's police theft data can you use as-is?">
+<meta name="twitter:description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
+<meta name="twitter:image" content="https://soushiki.github.io/data-science/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"How much of Colombia's police theft data can you use as-is?","description":"55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.","url":"https://soushiki.github.io/data-science/colombia-theft-quality/","inLanguage":["en","es"],"isPartOf":{"@type":"WebSite","url":"https://soushiki.github.io/data-science/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --ink:#1c1b19; --muted:#6b6862; --line:#e4e1da;
+  --accent:#c2410c; --accent-soft:#fde6d9; --cool:#3b5b7a; --cool-soft:#dfe7ef; --gray:#a8a49c;
+  --mark-gray:#85817a; --good:#2f7d5b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141412; --surface:#1d1c1a; --ink:#ecebe7; --muted:#a19d95; --line:#33312d;
+    --accent:#ff7a3d; --accent-soft:#3a2418; --cool:#8fb3d6; --cool-soft:#1f2a35; --gray:#6d6a64; --good:#5fbf92;
+    --mark-gray:#a19d95;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141412; --surface:#1d1c1a; --ink:#ecebe7; --muted:#a19d95; --line:#33312d;
+  --accent:#ff7a3d; --accent-soft:#3a2418; --cool:#8fb3d6; --cool-soft:#1f2a35; --gray:#6d6a64; --good:#5fbf92;
+  --mark-gray:#a19d95;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+a:hover{color:var(--accent)}
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-60px;background:var(--surface);border:1px solid var(--line);padding:8px 12px;border-radius:8px;z-index:10}
+.skip:focus{top:8px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-size:14px}
+.sw{display:flex;gap:6px}
+.sw button{font:500 13px "JetBrains Mono",monospace;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.sw button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header.hero{padding:0 0 40px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;letter-spacing:-.025em;margin:24px 0 18px;max-width:22ch}
+.answer{font-size:clamp(17px,2vw,21px);max-width:62ch;margin:0}
+.answer b{color:var(--accent);font-size:1.5em;font-variant-numeric:tabular-nums}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0 0 14px;max-width:30ch}
+h3{font-size:15px;margin:0 0 4px}
+p{max-width:68ch}
+.muted{color:var(--muted)}
+.body{overflow-wrap:anywhere}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.card .sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0}
+.tile .v{font:600 28px/1.1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--muted);margin-top:6px}
+.tile.hl{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:24px}
+/* bilingual text: both languages share one grid cell, so a switch never moves the layout */
+.bi{display:inline-grid}
+.bi.blk{display:grid}
+.bi>[data-l]{grid-area:1/1}
+.bi.num{justify-items:end}
+.bi.num>[data-l]{text-align:right}
+[data-l="es"]{visibility:hidden}
+html[lang="es"] [data-l="es"]{visibility:visible}
+html[lang="es"] [data-l="en"]{visibility:hidden}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:Inter,sans-serif;fill:var(--muted);font-size:11px}
+svg .val{font:500 12px "JetBrains Mono",monospace;fill:var(--ink)}
+svg .rl{fill:var(--ink);font-size:12px}
+.scroll{overflow-x:auto;max-width:100%;overflow-wrap:normal}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.04em}
+td.l,th.l{text-align:left}
+td .bi,th .bi{vertical-align:top}
+td.hi{background:var(--accent-soft);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+code,.mono{font:13px "JetBrains Mono",monospace}
+code{background:var(--line);padding:1px 5px;border-radius:4px}
+.mono{font-variant-numeric:tabular-nums}
+.break-n{font:600 14px "JetBrains Mono",monospace;color:var(--accent)}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lists{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}
+.lists ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.lists .scroll{max-height:22em;overflow-y:auto}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:600}
+ol.steps{padding-left:20px;max-width:68ch}
+.card{transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+@media (prefers-reduced-motion: reduce){.card{transition:none}.card:hover{transform:none}}
+footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
+@media (max-width:820px){
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .grid2,.lists{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span class="bi"><span data-l="en">Skip to content</span><span data-l="es" lang="es" aria-hidden="true">Saltar al contenido</span></span></a>
+<header class="hero"><div class="wrap">
+  <div class="topbar">
+    <a id="back" href="../"><span class="bi"><span data-l="en">← All projects</span><span data-l="es" lang="es" aria-hidden="true">← Todos los proyectos</span></span></a>
+    <div class="sw" role="group" aria-label="Language / Idioma"><button type="button" data-set="en" aria-pressed="true">EN</button><button type="button" data-set="es" aria-pressed="false">ES</button></div>
+  </div>
+  <h1><span class="bi blk"><span data-l="en">How much of Colombia's police theft data can you use as-is?</span><span data-l="es" lang="es" aria-hidden="true">¿Cuánto de los datos de hurto de la Policía se puede usar tal cual?</span></span></h1>
+  <p class="answer body" id="answer"></p>
+</div></header>
+<main id="main"><div class="wrap">
+  <section id="s-summary" aria-labelledby="h-summary">
+    <h2 id="h-summary"></h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+  <section id="s-rules" aria-labelledby="h-rules">
+    <h2 id="h-rules"></h2>
+    <p class="body" id="rules-text"></p>
+    <div class="card"><div id="rules-chart"></div></div>
+    <h3 style="margin-top:24px" id="h-ex"></h3>
+    <div class="scroll" id="ex-wrap" tabindex="0" role="region"></div>
+  </section>
+  <section id="s-unknown" aria-labelledby="h-unknown">
+    <h2 id="h-unknown"></h2>
+    <div class="scroll" id="unk-wrap" tabindex="0" role="region"></div>
+    <p class="body" id="unk-text"></p>
+  </section>
+  <section id="s-breaks" aria-labelledby="h-breaks">
+    <h2 id="h-breaks"></h2>
+    <p class="body" id="breaks-text"></p>
+    <div class="grid3" id="breaks-grid"></div>
+    <details><summary id="br-sum"></summary>
+      <div class="scroll" id="br-wrap" tabindex="0" role="region"></div>
+    </details>
+  </section>
+  <section id="s-changes" aria-labelledby="h-changes">
+    <h2 id="h-changes"></h2>
+    <div class="scroll" id="chg-wrap" tabindex="0" role="region"></div>
+    <h3 style="margin-top:32px" id="h-nm"></h3>
+    <p class="body" id="nm-text"></p>
+    <div class="lists" id="nm-lists"></div>
+    <h3 style="margin-top:32px" id="h-rep"></h3>
+    <p class="body" id="rep-text"></p>
+  </section>
+  <section id="s-method" aria-labelledby="h-method">
+    <h2 id="h-method"></h2>
+    <ol class="steps body" id="steps"></ol>
+    <p class="body" id="method-meta"></p>
+    <div class="scroll" id="src-wrap" tabindex="0" role="region"></div>
+    <p class="body" id="links"></p>
+  </section>
+</div></main>
+<footer><div class="wrap"><span class="bi blk"><span data-l="en">Data: datos.gov.co, Policía Nacional theft datasets (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) and DANE DIVIPOLA (gdxc-w37w). Built with Python, pandas, pandera and SQLAlchemy. Charts are hand-drawn SVG with no dependencies.</span><span data-l="es" lang="es" aria-hidden="true">Datos: datos.gov.co, conjuntos de hurto de la Policía Nacional (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) y DIVIPOLA del DANE (gdxc-w37w). Construido con Python, pandas, pandera y SQLAlchemy. Los gráficos son SVG dibujados a mano, sin dependencias.</span></span></div></footer>
+
+<script>
+const D = {"totals":{"read":1346224,"kept":1346219,"rejected":5,"flagged":938297,"clean":407922,"usable":749194,"kept_pct":100.0,"clean_pct":30.3,"usable_pct":55.65},"per_source":{"9vha-vh9n":{"name":"Hurto motocicletas + automotores","read":668251,"kept":668248,"rejected":3,"flagged":332112,"clean":336136,"kept_pct":100.0,"clean_pct":50.3,"usable":652582,"usable_pct":97.66},"6sqw-8cg5":{"name":"Hurto residencias + entidades comerciales","read":633804,"kept":633802,"rejected":2,"flagged":595333,"clean":38469,"kept_pct":100.0,"clean_pct":6.07,"usable":61151,"usable_pct":9.65},"d4fr-sbn2":{"name":"Hurto abigeato + entidades financieras + piratería terrestre","read":44169,"kept":44169,"rejected":0,"flagged":10852,"clean":33317,"kept_pct":100.0,"clean_pct":75.43,"usable":35461,"usable_pct":80.28}},"window":{"from":"2010-01-01","to":"2026-10-31","partial_year":2026,"partial_note":"2026 covers January to October only."},"rejected_by_rule":{"R1":{"total":0},"R2":{"total":0},"R3":{"total":4},"R4":{"total":1},"R5":{"total":1},"R6":{"total":0}},"rules":{"R1":{"name_en":"date format","name_es":"formato de fecha"},"R2":{"name_en":"date out of range","name_es":"fecha fuera de rango"},"R3":{"name_en":"place code format","name_es":"formato del código de lugar"},"R4":{"name_en":"place code not in DIVIPOLA","name_es":"código de lugar fuera de DIVIPOLA"},"R5":{"name_en":"blank place","name_es":"lugar vacío"},"R6":{"name_en":"invalid count","name_es":"cantidad inválida"},"F1":{"name_en":"gender unknown","name_es":"género desconocido"},"F2":{"name_en":"age group unknown","name_es":"grupo etario desconocido"},"F3":{"name_en":"weapon unknown","name_es":"arma o medio desconocido"},"F4":{"name_en":"municipality name differs","name_es":"nombre de municipio distinto"},"F5":{"name_en":"repeated row","name_es":"fila repetida"}},"examples":[{"fuente":"9vha-vh9n","columna":"codigo_dane","valor":"00000000"},{"fuente":"6sqw-8cg5","columna":"codigo_dane","valor":"00000000"},{"fuente":"6sqw-8cg5","columna":"codigo_dane","valor":"52000000"},{"fuente":"6sqw-8cg5","columna":"municipio","valor":""}],"flags":{"F1":{"column":"f_genero","total":577002,"per_source":{"9vha-vh9n":{"pct_of_kept":0.12},"6sqw-8cg5":{"pct_of_kept":90.24},"d4fr-sbn2":{"pct_of_kept":9.6}}},"F2":{"column":"f_edad","total":57853,"per_source":{"9vha-vh9n":{"pct_of_kept":0.03},"6sqw-8cg5":{"pct_of_kept":8.93},"d4fr-sbn2":{"pct_of_kept":2.3}}},"F3":{"column":"f_arma","total":24768,"per_source":{"9vha-vh9n":{"pct_of_kept":2.23},"6sqw-8cg5":{"pct_of_kept":0.82},"d4fr-sbn2":{"pct_of_kept":10.47}}},"F4":{"column":"f_municipio","total":449920,"per_source":{"9vha-vh9n":{"pct_of_kept":32.39},"6sqw-8cg5":{"pct_of_kept":36.41},"d4fr-sbn2":{"pct_of_kept":6.22}}},"F5":{"column":"f_repetida","total":471621,"per_source":{"9vha-vh9n":{"pct_of_kept":33.39},"6sqw-8cg5":{"pct_of_kept":39.07},"d4fr-sbn2":{"pct_of_kept":1.98}}}},"series":[{"fuente":"6sqw-8cg5","tipo_de_hurto":"HURTO ENTIDADES COMERCIALES","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03"],"counts":[1246,1085,1159,1026,1107,1122,1063,1143,1077,1068,997,855,1332,1226,1384,1329,1393,1375,1286,1278,1211,1227,1143,1111,2122,2078,2289,2212,2241,1868,1681,1536,1331,1358,1266,1493,2446,2029,2094,2041,2166,1796,1786,1720,1721,1781,1616,1348,1869,1834,1892,1880,1853,1495,1789,1917,1974,1884,1716,1620,2045,1985,2010,2052,1928,1878,1882,1779,1641,1879,1709,1678,2076,2003,1912,1817,1932,1876,1709,1907,2064,2014,1821,1929,4885,4960,5111,4477,4988,5003,5066,5332,5046,5133,5133,5177,5662,5277,5383,5595,5708,5454,5571,5947,5456,5564,5145,4818,5109,5150,5623,5246,5523,4940,5279,5208,4931,5126,4967,4545,5371,5245,3817,2162,3054,3420,3640,3555,3632,3717,3369,3238,3449,3697,3647,3580,4030,3749,3925,3841,3594,3494,3364,2732,3477,4034,4230,3785,3960,3834,3706,4014,4062,4043,3967,3297,4626,4162,4380,4042,4296,3731,3587,3338,3122,3037,2697,2005,3952,3589,3470,3731,3472,3223,3335,3321,2949,3013,2636,1771,2869,2646,2667,2429,2553,2398,2752,2181,1827,1804,1311,894,1456,1284,970],"breaks":[{"month":"2017-01","count":4885,"median_prev12":1920.5,"ratio":2.544},{"month":"2017-02","count":4960,"median_prev12":1920.5,"ratio":2.583},{"month":"2017-03","count":5111,"median_prev12":1920.5,"ratio":2.661},{"month":"2017-04","count":4477,"median_prev12":1930.5,"ratio":2.319},{"month":"2017-05","count":4988,"median_prev12":1973.0,"ratio":2.528},{"month":"2017-06","count":5003,"median_prev12":2039.0,"ratio":2.454},{"month":"2020-04","count":2162,"median_prev12":5167.0,"ratio":0.418},{"month":"2025-12","count":894,"median_prev12":2413.5,"ratio":0.37},{"month":"2026-03","count":970,"median_prev12":2004.0,"ratio":0.484}]},{"fuente":"6sqw-8cg5","tipo_de_hurto":"HURTO RESIDENCIAS","months":["2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03"],"counts":[2815,2554,2546,2582,2481,2404,2417,2623,2523,2411,2331,1973,2345,1865,2150,2266,2003,2084,2208,2316,2276,2495,2003,1802,2151,2015,1857],"breaks":[]},{"fuente":"9vha-vh9n","tipo_de_hurto":"HURTO AUTOMOTORES","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"counts":[742,653,760,722,634,656,708,597,636,659,677,658,890,878,853,770,970,861,806,857,877,878,916,726,807,892,910,743,795,766,818,834,684,715,558,703,865,827,776,834,810,667,762,687,673,750,679,611,653,686,729,640,708,590,643,632,601,650,648,575,661,677,672,559,603,604,659,691,663,661,671,606,641,595,578,674,691,612,653,728,666,757,759,696,795,743,786,776,815,831,831,838,814,828,872,821,775,756,772,846,816,808,889,900,850,859,808,771,880,859,868,857,933,855,878,971,862,820,872,841,864,961,649,203,544,711,851,823,958,919,900,875,726,808,792,585,794,989,955,971,1011,1033,1016,978,918,868,1060,889,875,858,883,963,911,934,1030,965,943,922,1120,901,978,924,888,1006,977,996,1059,878,973,1069,925,1041,1001,1003,944,998,890,967,915,662,774,752,741,842,767,765,762,843,805,872,831,642,830,802,851,747,683,713,872,707,715,671],"breaks":[{"month":"2020-04","count":203,"median_prev12":863.0,"ratio":0.235}]},{"fuente":"9vha-vh9n","tipo_de_hurto":"HURTO MOTOCICLETAS","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"counts":[1174,1118,1230,1137,982,1025,1087,1219,1067,1107,1175,1033,1798,1675,1766,1551,1804,1620,1690,1718,1803,1578,1845,1600,1947,2147,2136,1917,2080,1983,1966,2095,1847,1768,1336,1439,2218,1879,1941,1851,2088,2000,2019,2060,2065,1850,1685,1562,1908,1722,1789,1803,1959,1826,2156,2144,2236,2159,2136,2108,2331,2141,2095,1981,2130,2160,2252,2443,2338,2562,2487,2409,2779,2480,2430,2477,2599,2569,2646,2842,2681,2725,2548,2614,3010,2517,2703,2499,2661,2463,2671,2599,2618,2753,2681,2833,2665,2511,2628,2931,2857,2757,2867,2828,2730,2658,2630,2671,2976,2820,2956,2742,2982,2817,3002,3041,2990,3171,2940,3265,3050,2859,1926,855,1602,1943,2242,2253,2538,2509,2461,2899,2618,2617,2573,2239,2833,3214,3012,2962,2794,3069,3043,2930,3042,2896,3295,3070,3117,3062,3223,3331,3438,3571,3185,3274,3670,3173,3608,3514,3450,3755,3599,3542,3315,3499,3450,3130,3584,3310,3280,3339,3586,3352,3491,3504,3283,3354,3178,2480,3184,2804,3143,2940,2802,2761,3155,2904,2908,3054,2761,2208,3225,2912,2809,2690,2923,2877,3078,2901,2767,2447],"breaks":[{"month":"2020-04","count":855,"median_prev12":2986.0,"ratio":0.286}]},{"fuente":"d4fr-sbn2","tipo_de_hurto":"HURTO ABIGEATO","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03"],"counts":[142,135,126,116,115,126,106,123,121,98,89,76,134,131,130,109,137,103,123,111,96,87,108,84,233,164,163,144,167,160,143,177,166,116,146,150,240,201,193,207,195,217,221,169,186,169,162,150,185,206,160,155,175,120,190,171,166,133,123,160,182,194,158,180,178,191,181,189,172,184,173,173,193,231,226,208,268,264,281,253,265,259,247,311,488,454,449,386,470,431,419,423,395,379,397,444,377,354,358,339,364,342,380,342,301,267,261,234,294,257,268,291,322,310,314,276,250,251,239,256,253,254,155,164,197,192,197,185,207,225,201,210,215,193,180,190,215,205,172,185,216,209,201,196,202,214,213,212,192,236,208,207,245,218,216,188,257,184,180,160,171,110,105,82,90,85,77,73,171,146,156,133,117,101,86,77,68,59,56,53,97,77,85,85,95,61,79,56,59,53,40,26,64,36,18],"breaks":[{"month":"2012-01","count":233,"median_prev12":110.0,"ratio":2.118},{"month":"2023-08","count":82,"median_prev12":186.0,"ratio":0.441},{"month":"2023-09","count":90,"median_prev12":182.0,"ratio":0.495},{"month":"2023-10","count":85,"median_prev12":175.5,"ratio":0.484},{"month":"2023-11","count":77,"median_prev12":165.5,"ratio":0.465},{"month":"2025-12","count":26,"median_prev12":69.0,"ratio":0.377},{"month":"2026-03","count":18,"median_prev12":60.0,"ratio":0.3}]},{"fuente":"d4fr-sbn2","tipo_de_hurto":"HURTO ENTIDADES FINANCIERAS","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12"],"counts":[2,11,7,5,7,6,9,4,3,9,5,1,9,11,10,6,17,5,8,7,6,7,15,9,17,11,3,5,8,6,10,5,9,6,15,8,6,12,10,6,10,5,5,5,8,6,8,9,14,12,8,9,8,6,4,7,13,10,12,5,11,7,12,13,12,6,7,9,14,10,8,11,14,12,11,10,4,11,16,15,9,7,10,9,12,12,11,8,5,8,14,14,31,20,14,14,13,27,14,14,12,14,15,10,13,20,16,23,10,8,6,11,7,9,6,14,11,14,27,18,18,6,8,1,4,4,3,6,11,11,15,10,6,10,11,10,11,13,6,8,13,6,6,12,9,15,11,12,13,5,11,15,13,15,9,10,7,12,14,4,7,3,4,5,11,12,11,13,8,3,3,5,9,4,5,5,9,7,4,2,5,5,6,5,6,4,1,1,3,1,3,3],"breaks":[{"month":"2011-05","count":17,"median_prev12":6.5,"ratio":2.615},{"month":"2011-11","count":15,"median_prev12":7.0,"ratio":2.143},{"month":"2012-03","count":3,"median_prev12":8.5,"ratio":0.353},{"month":"2016-05","count":4,"median_prev12":10.5,"ratio":0.381},{"month":"2017-05","count":5,"median_prev12":10.5,"ratio":0.476},{"month":"2017-09","count":31,"median_prev12":9.5,"ratio":3.263},{"month":"2019-03","count":6,"median_prev12":14.0,"ratio":0.429},{"month":"2019-11","count":27,"median_prev12":10.5,"ratio":2.571},{"month":"2020-04","count":1,"median_prev12":11.0,"ratio":0.091},{"month":"2020-05","count":4,"median_prev12":10.0,"ratio":0.4},{"month":"2020-06","count":4,"median_prev12":10.0,"ratio":0.4},{"month":"2020-07","count":3,"median_prev12":9.5,"ratio":0.316},{"month":"2020-11","count":15,"median_prev12":7.0,"ratio":2.143},{"month":"2022-06","count":5,"median_prev12":11.5,"ratio":0.435},{"month":"2023-04","count":4,"median_prev12":12.0,"ratio":0.333},{"month":"2023-06","count":3,"median_prev12":10.5,"ratio":0.286},{"month":"2023-07","count":4,"median_prev12":10.5,"ratio":0.381},{"month":"2024-02","count":3,"median_prev12":9.5,"ratio":0.316},{"month":"2024-03","count":3,"median_prev12":7.5,"ratio":0.4},{"month":"2024-12","count":2,"median_prev12":5.0,"ratio":0.4},{"month":"2025-07","count":1,"median_prev12":5.0,"ratio":0.2},{"month":"2025-08","count":1,"median_prev12":5.0,"ratio":0.2},{"month":"2025-10","count":1,"median_prev12":4.5,"ratio":0.222}]},{"fuente":"d4fr-sbn2","tipo_de_hurto":"HURTO PIRATERÍA TERRESTRE","months":["2010-01","2010-02","2010-03","2010-04","2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03"],"counts":[43,42,46,30,38,26,25,24,36,30,42,34,37,36,40,30,37,41,32,32,27,47,42,20,49,50,38,31,36,17,20,20,29,36,28,33,33,33,33,39,39,33,33,43,47,57,40,34,36,33,19,28,29,29,32,24,28,28,14,24,27,30,28,29,23,27,19,23,21,27,18,23,21,36,17,17,22,39,24,31,27,28,31,31,34,30,33,45,28,35,33,48,41,43,28,45,36,35,25,35,34,27,33,29,35,36,39,40,20,35,28,32,29,33,19,33,16,34,22,17,42,27,15,15,23,31,22,21,17,18,21,11,5,14,17,15,19,14,17,12,19,12,15,14,17,11,13,8,19,8,12,11,14,22,33,18,11,22,11,15,13,8,11,13,8,8,14,10,17,13,8,9,16,16,15,10,15,15,18,11,12,11,10,14,11,6,10,8,9,6,3,1,9,3,3],"breaks":[{"month":"2012-06","count":17,"median_prev12":37.0,"ratio":0.459},{"month":"2014-11","count":14,"median_prev12":29.0,"ratio":0.483},{"month":"2019-09","count":16,"median_prev12":33.0,"ratio":0.485},{"month":"2021-01","count":5,"median_prev12":21.0,"ratio":0.238},{"month":"2022-11","count":33,"median_prev12":13.5,"ratio":2.444},{"month":"2025-06","count":6,"median_prev12":13.0,"ratio":0.462},{"month":"2025-11","count":3,"median_prev12":10.5,"ratio":0.286},{"month":"2025-12","count":1,"median_prev12":10.0,"ratio":0.1},{"month":"2026-02","count":3,"median_prev12":9.0,"ratio":0.333},{"month":"2026-03","count":3,"median_prev12":8.5,"ratio":0.353}]}],"map_changes":{"tipo_de_hurto|prefix 'ARTÍCULO 239. ' removed":1302055,"armas_medios|NO REPORTADO -> SIN DATO":24768,"genero|(blank) -> SIN DATO":576921,"genero|NO REPORTA -> SIN DATO":82,"grupo_etario|(blank) -> SIN DATO":57854,"municipio|' (CT)' removed -> es_capital":864224,"departamento|label mapped to cod_dpto":1346224,"departamento|label not in table":0,"armas_medios|ARMAS BLANCAS -> ARMA BLANCA / CORTOPUNZANTE":12,"armas_medios|CORTOPUNZANTES -> ARMA BLANCA / CORTOPUNZANTE":213,"armas_medios|CORTANTES -> ARMA BLANCA / CORTOPUNZANTE":2718,"armas_medios|PUNZANTES -> ARMA BLANCA / CORTOPUNZANTE":450},"name_mismatch":{"kinds":{"other_spelling":{"pairs":21,"rows":449862},"other_place":{"pairs":10,"rows":58}},"pairs":[{"source_name":"Leticia","official_name":"TARAPACÁ","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"LA PEDRERA","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"EL ENCANTO","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"PUERTO ALEGRÍA","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"PUERTO ARICA","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"PUERTO SANTANDER","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"LA CHORRERA","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Leticia","official_name":"MIRITÍ - PARANÁ","cod_dpto":"91","dpto_name":"AMAZONAS","kind":"other_place"},{"source_name":"Inírida","official_name":"CACAHUAL","cod_dpto":"94","dpto_name":"GUAINÍA","kind":"other_place"},{"source_name":"Valle del Guamuez","official_name":"MOCOA","cod_dpto":"86","dpto_name":"PUTUMAYO","kind":"other_place"},{"source_name":"Bogotá D.C.","official_name":"BOGOTÁ, D.C.","cod_dpto":"11","dpto_name":"BOGOTA","kind":"other_spelling"},{"source_name":"Cali","official_name":"SANTIAGO DE CALI","cod_dpto":"76","dpto_name":"VALLE","kind":"other_spelling"},{"source_name":"Cartagena","official_name":"CARTAGENA DE INDIAS","cod_dpto":"13","dpto_name":"BOLÍVAR","kind":"other_spelling"},{"source_name":"Cúcuta","official_name":"SAN JOSÉ DE CÚCUTA","cod_dpto":"54","dpto_name":"NORTE DE SANTANDER","kind":"other_spelling"},{"source_name":"Piendamó","official_name":"PIENDAMÓ - TUNÍA","cod_dpto":"19","dpto_name":"CAUCA","kind":"other_spelling"},{"source_name":"Mariquita","official_name":"SAN SEBASTIÁN DE MARIQUITA","cod_dpto":"73","dpto_name":"TOLIMA","kind":"other_spelling"},{"source_name":"Santafé de Antioquia","official_name":"SANTA FÉ DE ANTIOQUIA","cod_dpto":"05","dpto_name":"ANTIOQUIA","kind":"other_spelling"},{"source_name":"San Pedro","official_name":"SAN PEDRO DE LOS MILAGROS","cod_dpto":"05","dpto_name":"ANTIOQUIA","kind":"other_spelling"},{"source_name":"Mompós","official_name":"SANTA CRUZ DE MOMPOX","cod_dpto":"13","dpto_name":"BOLÍVAR","kind":"other_spelling"},{"source_name":"Don Matías","official_name":"DONMATÍAS","cod_dpto":"05","dpto_name":"ANTIOQUIA","kind":"other_spelling"},{"source_name":"San Vicente","official_name":"SAN VICENTE FERRER","cod_dpto":"05","dpto_name":"ANTIOQUIA","kind":"other_spelling"},{"source_name":"Tolú Viejo","official_name":"SAN JOSÉ DE TOLUVIEJO","cod_dpto":"70","dpto_name":"SUCRE","kind":"other_spelling"},{"source_name":"Sotara","official_name":"SOTARÁ - PAISPAMBA","cod_dpto":"19","dpto_name":"CAUCA","kind":"other_spelling"},{"source_name":"San Andrés Sotavento","official_name":"SAN ANDRÉS DE SOTAVENTO","cod_dpto":"23","dpto_name":"CÓRDOBA","kind":"other_spelling"},{"source_name":"Manaure","official_name":"MANAURE BALCÓN DEL CESAR","cod_dpto":"20","dpto_name":"CESAR","kind":"other_spelling"},{"source_name":"Purísima","official_name":"PURÍSIMA DE LA CONCEPCIÓN","cod_dpto":"23","dpto_name":"CÓRDOBA","kind":"other_spelling"},{"source_name":"Cuaspud","official_name":"CUASPUD CARLOSAMA","cod_dpto":"52","dpto_name":"NARIÑO","kind":"other_spelling"},{"source_name":"San Juan de Río Seco","official_name":"SAN JUAN DE RIOSECO","cod_dpto":"25","dpto_name":"CUNDINAMARCA","kind":"other_spelling"},{"source_name":"Cerro San Antonio","official_name":"CERRO DE SAN ANTONIO","cod_dpto":"47","dpto_name":"MAGDALENA","kind":"other_spelling"},{"source_name":"López","official_name":"LÓPEZ DE MICAY","cod_dpto":"19","dpto_name":"CAUCA","kind":"other_spelling"},{"source_name":"Güicán","official_name":"GÜICÁN DE LA SIERRA","cod_dpto":"15","dpto_name":"BOYACÁ","kind":"other_spelling"}]},"notes":{"repeated_rows":"The row is identical to an earlier row of the same source on all 9 source columns. It is kept: there is no row id, and two victims on one day in one town look the same."},"manifest":[{"id":"9vha-vh9n","name":"Hurto motocicletas + automotores","rows":668251,"date":"2026-12-15"},{"id":"6sqw-8cg5","name":"Hurto residencias + entidades comerciales","rows":633804,"date":"2026-12-15"},{"id":"d4fr-sbn2","name":"Hurto abigeato + entidades financieras + piratería terrestre","rows":44169,"date":"2026-12-15"},{"id":"gdxc-w37w","name":"DANE DIVIPOLA municipios","rows":1122,"date":"2026-12-15"}],"run_seconds":33.5,"pandera_version":"0.36.0"};
+const NF = {en: new Intl.NumberFormat('en-US'), es: new Intl.NumberFormat('es-CO')};
+const n0 = (v, l) => NF[l].format(v);
+const nd = (v, d, l) => v.toLocaleString(l === 'es' ? 'es-CO' : 'en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pc = (v, l) => nd(v, 1, l) + (l === 'es' ? ' %' : '%');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// B: inline bilingual, BB: block bilingual, BN: numeric (right-aligned). f(l) returns the HTML for one language.
+const mk = (cls, f) => `<span class="bi ${cls}"><span data-l="en">${f('en')}</span><span data-l="es" lang="es" aria-hidden="true">${f('es')}</span></span>`;
+const B = f => mk('', f), BB = f => mk('blk', f), BN = f => mk('num', f);
+const T = o => B(l => o[l]);
+const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+const SRC = D.per_source, TOT = D.totals;
+const SRC_IDS = Object.keys(SRC);
+const GEO = {en: {}, es: {}};
+
+const SEC = {
+  summary: {en: 'Rows read, kept, rejected and usable', es: 'Filas leídas, conservadas, rechazadas y usables'},
+  rules: {en: 'Rejected rows by rule', es: 'Filas rechazadas por regla'},
+  unknown: {en: 'Unknown fields by source', es: 'Campos desconocidos por fuente'},
+  breaks: {en: 'Series breaks per source', es: 'Quiebres de serie por fuente'},
+  changes: {en: 'What I changed and why', es: 'Qué cambié y por qué'},
+  method: {en: 'Method and links', es: 'Método y enlaces'}
+};
+for (const k in SEC) set('h-' + k, T(SEC[k]));
+
+// answer sentence
+set('answer', BB(l => l === 'en'
+  ? `<b>${pc(TOT.usable_pct, l)}</b> of ${n0(TOT.read, l)} rows can be used as-is: they pass every check and have gender, age group and weapon filled in.`
+  : `El <b>${pc(TOT.usable_pct, l)}</b> de ${n0(TOT.read, l)} filas se puede usar tal cual: pasan todas las validaciones y tienen género, grupo etario y arma registrados.`));
+
+// summary tiles
+const TILES = [
+  ['read', {en: 'Read', es: 'Leídas'}],
+  ['kept', {en: 'Kept (passed all reject rules)', es: 'Conservadas (pasaron todas las reglas de rechazo)'}],
+  ['rejected', {en: 'Rejected', es: 'Rechazadas'}],
+  ['usable', {en: 'Usable as-is', es: 'Usables tal cual'}]];
+set('tiles', TILES.map(([k, lab]) => `<div class="card tile${k === 'usable' ? ' hl' : ''}"><div class="v">${BN(l => n0(TOT[k], l))}</div><div class="l">${T(lab)}</div></div>`).join(''));
+
+// rules bar chart
+const RK = Object.keys(D.rejected_by_rule);
+const rmax = Math.max(1, ...RK.map(r => D.rejected_by_rule[r].total));
+const RW = 600, RH = 46;
+let svg = `<svg viewBox="0 0 ${RW} ${RK.length * RH}" role="img" data-al-en="Bar chart of rows rejected by rule R1 to R6. Values are in the labels." data-al-es="Gráfico de barras de filas rechazadas por regla R1 a R6. Los valores están en las etiquetas.">`;
+RK.forEach((r, i) => {
+  const y = i * RH, v = D.rejected_by_rule[r].total, w = Math.round(v / rmax * 440);
+  const nm = D.rules[r];
+  svg += ['en', 'es'].map(l => `<text data-l="${l}" class="rl" x="0" y="${y + 14}">${r} ${esc(l === 'en' ? nm.name_en : nm.name_es)}</text>`).join('');
+  if (w) svg += `<rect x="0" y="${y + 22}" width="${w}" height="14" rx="3" fill="var(--cool)"/>`;
+  svg += ['en', 'es'].map(l => `<text data-l="${l}" class="val" x="${w + 8}" y="${y + 34}">${n0(v, l)}</text>`).join('');
+});
+set('rules-chart', svg + '</svg>');
+const rsum = RK.reduce((t, r) => t + D.rejected_by_rule[r].total, 0);
+const fewK = l => (TOT.read / 1e6).toLocaleString(l === 'es' ? 'es-CO' : 'en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+set('rules-text', BB(l => l === 'en'
+  ? `Only ${n0(TOT.rejected, l)} of ${fewK(l)} million rows fail a rule.${rsum !== TOT.rejected ? ` A row can fail more than one rule, so the bars add up to ${n0(rsum, l)}.` : ''} Examples of the rejected values:`
+  : `Solo ${n0(TOT.rejected, l)} de ${fewK(l)} millones de filas incumplen una regla.${rsum !== TOT.rejected ? ` Una fila puede incumplir más de una regla, por eso las barras suman ${n0(rsum, l)}.` : ''} Ejemplos de los valores rechazados:`));
+set('h-ex', T({en: 'Examples', es: 'Ejemplos'}));
+const trHead = cells => `<thead><tr>${cells.map((c, i) => `<th scope="col" class="${c[1] || ''}">${T(c[0])}</th>`).join('')}</tr></thead>`;
+set('ex-wrap', `<table>${trHead([[{en: 'Source', es: 'Fuente'}, 'l'], [{en: 'Column', es: 'Columna'}, 'l'], [{en: 'Value', es: 'Valor'}, 'l']])}<tbody>${
+  D.examples.map(e => `<tr><td class="mono">${esc(e.fuente)}</td><td class="mono">${esc(e.columna)}</td><td class="l mono">${esc(e.valor)}</td></tr>`).join('')}</tbody></table>`);
+
+// unknown fields by source
+const fcol = c => Object.values(D.flags).find(f => f.column === c);
+const UCOLS = [
+  [{en: 'Gender unknown', es: 'Género desconocido'}, s => fcol('f_genero').per_source[s].pct_of_kept],
+  [{en: 'Age group unknown', es: 'Grupo etario desconocido'}, s => fcol('f_edad').per_source[s].pct_of_kept],
+  [{en: 'Weapon unknown', es: 'Arma desconocida'}, s => fcol('f_arma').per_source[s].pct_of_kept],
+  [{en: 'Usable as-is', es: 'Usables tal cual'}, s => SRC[s].usable_pct]];
+const umax = UCOLS.map(c => Math.max(...SRC_IDS.map(s => c[1](s))));
+set('unk-wrap', `<table><thead><tr><th scope="col" class="l">${T({en: 'Source', es: 'Fuente'})}</th>${UCOLS.map(c => `<th scope="col">${T(c[0])}</th>`).join('')}</tr></thead><tbody>${
+  SRC_IDS.map(s => `<tr><th scope="row" class="l" style="font-weight:500;color:var(--ink)">${esc(SRC[s].name)}<br><span class="mono muted">${s}</span></th>${
+    UCOLS.map((c, i) => { const v = c[1](s), hi = v === umax[i];
+      return `<td class="${hi ? 'hi' : ''}">${BN(l => pc(v, l))}${hi ? `<span class="sr">${T({en: ' (highest)', es: ' (más alto)'})}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`);
+const g = fcol('f_genero').per_source['6sqw-8cg5'].pct_of_kept;
+set('unk-text', BB(l => l === 'en'
+  ? `The homes and businesses source (6sqw-8cg5) lacks gender on ${pc(g, l)} of rows. This drives the headline. The highest value in each column is in bold with a shaded cell.`
+  : `La fuente de residencias y comercios (6sqw-8cg5) no tiene género en el ${pc(g, l)} de las filas. Esto determina el titular. El valor más alto de cada columna está en negrita y con celda sombreada.`));
+
+// series breaks
+const SH = 150, PL = 44, PR = 352, PT = 20, PB = 120;
+const lineChart = s => {
+  const n = s.months.length, mx = Math.max(...s.counts, 1);
+  const x = i => PL + (PR - PL) * (n > 1 ? i / (n - 1) : 0), y = v => PB - (PB - PT) * v / mx;
+  const p0 = s.months.findIndex(m => m.startsWith(String(D.window.partial_year)));
+  const pt = i => `${x(i).toFixed(1)},${y(s.counts[i]).toFixed(1)}`;
+  const upto = p0 < 0 ? n : p0;
+  let h = `<svg viewBox="0 0 360 ${SH}" role="img" data-al-en="Monthly counts for ${esc(s.tipo_de_hurto)} from ${s.months[0]} to ${s.months[n - 1]}: ${s.breaks.length} series breaks, marked with circles." data-al-es="Conteo mensual de ${esc(s.tipo_de_hurto)} de ${s.months[0]} a ${s.months[n - 1]}: ${s.breaks.length} quiebres de serie, marcados con círculos.">`;
+  [0, .5, 1].forEach(f => { const yy = y(mx * f);
+    h += `<line x1="${PL}" x2="${PR}" y1="${yy}" y2="${yy}" stroke="var(--gray)" stroke-width="1"/>`; });
+  [0, 1].forEach(f => { h += ['en', 'es'].map(l => `<text data-l="${l}" x="${PL - 6}" y="${y(mx * f) + 4}" text-anchor="end">${n0(Math.round(mx * f), l)}</text>`).join(''); });
+  s.months.forEach((m, i) => { if (m.endsWith('-01') && (+m.slice(0, 4)) % 4 === 0)
+    h += `<text x="${x(i)}" y="${SH - 14}" text-anchor="middle">${m.slice(0, 4)}</text>`; });
+  if (p0 >= 0) {
+    h += `<rect x="${x(p0)}" y="${PT}" width="${PR - x(p0)}" height="${PB - PT}" fill="var(--cool-soft)"/>`;
+    h += ['en', 'es'].map(l => `<text data-l="${l}" x="${PR}" y="${PT - 6}" text-anchor="end">${l === 'en' ? '2026 partial' : '2026 parcial'}</text>`).join('');
+  }
+  h += `<polyline fill="none" stroke="var(--cool)" stroke-width="2" points="${s.counts.slice(0, Math.min(n, upto + 1)).map((_, i) => pt(i)).join(' ')}"/>`;
+  if (p0 > 0) h += `<polyline fill="none" stroke="var(--cool)" stroke-width="2" stroke-dasharray="4 3" points="${s.counts.slice(p0 - 1).map((_, i) => pt(p0 - 1 + i)).join(' ')}"/>`;
+  s.breaks.forEach(b => { const i = s.months.indexOf(b.month);
+    if (i >= 0) h += `<circle cx="${x(i)}" cy="${y(s.counts[i])}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`; });
+  return h + '</svg>';
+};
+set('breaks-text', BB(l => l === 'en'
+  ? 'A break is a month with fewer than 50% or more than 200% of the median of the 12 months before it. Circles mark the breaks. The shaded part is 2026, which covers January to October only.'
+  : 'Un quiebre es un mes con menos del 50 % o más del 200 % de la mediana de los 12 meses anteriores. Los círculos marcan los quiebres. La parte sombreada es 2026, que cubre solo enero a octubre.'));
+set('breaks-grid', D.series.map(s => `<div class="card"><div class="hd"><h3>${esc(s.tipo_de_hurto)}</h3><span class="break-n">${B(l => l === 'en' ? `${s.breaks.length} ${s.breaks.length === 1 ? 'break' : 'breaks'}` : `${s.breaks.length} ${s.breaks.length === 1 ? 'quiebre' : 'quiebres'}`)}</span></div><p class="sub mono">${esc(s.fuente)}</p>${lineChart(s)}</div>`).join(''));
+set('br-sum', T({en: 'Table of every break', es: 'Tabla de todos los quiebres'}));
+const brows = D.series.flatMap(s => s.breaks.map(b => ({s, b})));
+set('br-wrap', `<table>${trHead([[{en: 'Series', es: 'Serie'}, 'l'], [{en: 'Month', es: 'Mes'}, 'l'], [{en: 'Count', es: 'Conteo'}], [{en: 'Median of prior 12', es: 'Mediana de los 12 previos'}], [{en: 'Ratio', es: 'Razón'}]])}<tbody>${
+  brows.map(({s, b}) => `<tr><td class="l">${esc(s.tipo_de_hurto)}</td><td class="l mono">${b.month}</td><td>${BN(l => n0(b.count, l))}</td><td>${BN(l => nd(b.median_prev12, 1, l))}</td><td>${BN(l => nd(b.ratio, 2, l))}</td></tr>`).join('')}</tbody></table>`);
+
+// map changes
+const FIELD = {tipo_de_hurto: {en: 'Theft type', es: 'Tipo de hurto'}, armas_medios: {en: 'Weapon', es: 'Arma'}, genero: {en: 'Gender', es: 'Género'},
+  grupo_etario: {en: 'Age group', es: 'Grupo etario'}, municipio: {en: 'Municipality', es: 'Municipio'}, departamento: {en: 'Department', es: 'Departamento'}};
+const CHG = {
+  "tipo_de_hurto|prefix 'ARTÍCULO 239. ' removed": {en: 'prefix “ARTÍCULO 239. ” removed', es: 'se quitó el prefijo «ARTÍCULO 239. »'},
+  'armas_medios|NO REPORTADO -> SIN DATO': {en: '“NO REPORTADO” renamed “SIN DATO”', es: '«NO REPORTADO» renombrado «SIN DATO»'},
+  'genero|(blank) -> SIN DATO': {en: 'blank filled with “SIN DATO”', es: 'vacío reemplazado por «SIN DATO»'},
+  'genero|NO REPORTA -> SIN DATO': {en: '“NO REPORTA” renamed “SIN DATO”', es: '«NO REPORTA» renombrado «SIN DATO»'},
+  'grupo_etario|(blank) -> SIN DATO': {en: 'blank filled with “SIN DATO”', es: 'vacío reemplazado por «SIN DATO»'},
+  "municipio|' (CT)' removed -> es_capital": {en: 'suffix “ (CT)” removed and the row marked as capital', es: 'se quitó el sufijo « (CT)» y la fila se marcó como capital'},
+  'departamento|label mapped to cod_dpto': {en: 'name mapped to the DIVIPOLA department code', es: 'nombre asignado al código de departamento DIVIPOLA'},
+  'departamento|label not in table': {en: 'name not found in the code table', es: 'nombre no encontrado en la tabla de códigos'}
+};
+const WEAPON = {en: 'merged into “ARMA BLANCA / CORTOPUNZANTE”', es: 'unido a «ARMA BLANCA / CORTOPUNZANTE»'};
+const chgText = k => {
+  if (CHG[k]) return T(CHG[k]);
+  if (k.startsWith('armas_medios|') && k.endsWith('-> ARMA BLANCA / CORTOPUNZANTE')) {
+    const from = k.split('|')[1].split(' -> ')[0];
+    return B(l => `“${esc(from)}” ${WEAPON[l]}`);
+  }
+  return esc(k.split('|')[1] || k);
+};
+const mk_ = Object.keys(D.map_changes).filter(k => D.map_changes[k] > 0).sort((a, b) => D.map_changes[b] - D.map_changes[a]);
+set('chg-wrap', `<table>${trHead([[{en: 'Field', es: 'Campo'}, 'l'], [{en: 'Change', es: 'Cambio'}, 'l'], [{en: 'Rows', es: 'Filas'}]])}<tbody>${
+  mk_.map(k => { const f = k.split('|')[0];
+    return `<tr><td class="l">${FIELD[f] ? T(FIELD[f]) : esc(f)}</td><td class="l">${chgText(k)}</td><td>${BN(l => n0(D.map_changes[k], l))}</td></tr>`; }).join('')}</tbody></table>`);
+
+// name mismatch
+const NM = D.name_mismatch, F4 = D.flags.F4.total, KS = NM.kinds;
+set('h-nm', T({en: 'Municipality names that differ from DIVIPOLA', es: 'Nombres de municipio que difieren de DIVIPOLA'}));
+set('nm-text', BB(l => l === 'en'
+  ? `The municipality name in the file differs from the official DIVIPOLA name for that code on ${n0(F4, l)} rows; the code wins.`
+  : `El nombre del municipio en el archivo difiere del nombre oficial DIVIPOLA de ese código en ${n0(F4, l)} filas; manda el código.`));
+const nmList = (kind, head) => `<div class="card"><h3>${B(l => head(l))}</h3><div class="scroll" tabindex="0" role="region" data-al-en="List of names" data-al-es="Lista de nombres"><ul>${
+  NM.pairs.filter(p => p.kind === kind).map(p => `<li>${esc(p.source_name)} → ${esc(p.official_name)} (${esc(p.dpto_name)})</li>`).join('')}</ul></div></div>`;
+set('nm-lists',
+  nmList('other_spelling', l => l === 'en' ? `Same place, other spelling (${n0(KS.other_spelling.pairs, l)} names, ${n0(KS.other_spelling.rows, l)} rows)` : `Mismo lugar, otra escritura (${n0(KS.other_spelling.pairs, l)} nombres, ${n0(KS.other_spelling.rows, l)} filas)`) +
+  nmList('other_place', l => l === 'en' ? `Name of a different municipality (${n0(KS.other_place.pairs, l)} names, ${n0(KS.other_place.rows, l)} rows)` : `Nombre de otro municipio (${n0(KS.other_place.pairs, l)} nombres, ${n0(KS.other_place.rows, l)} filas)`));
+set('h-rep', T({en: 'Repeated rows', es: 'Filas repetidas'}));
+const REP_ES = 'La fila es idéntica a una fila anterior de la misma fuente en las 9 columnas. Se conserva: no hay id de fila y dos víctimas el mismo día en el mismo municipio se ven igual.';
+set('rep-text', BB(l => l === 'en'
+  ? `${n0(D.flags.F5.total, l)} rows repeat an earlier row. ${esc(D.notes.repeated_rows)} It is not counted as a defect.`
+  : `${n0(D.flags.F5.total, l)} filas repiten una fila anterior. ${REP_ES} No se cuenta como defecto.`));
+
+// method
+const STEPS = [
+  {en: 'Fetch: 3 theft datasets and the DIVIPOLA table from datos.gov.co, with a manifest and sha256.', es: 'Descarga: 3 conjuntos de hurto y la tabla DIVIPOLA de datos.gov.co, con manifiesto y sha256.'},
+  {en: 'Standardize: read as text, map labels to one schema, drop nothing.', es: 'Estandarizar: lectura como texto, etiquetas a un solo esquema, sin descartar nada.'},
+  {en: 'Validate: pandera schema, reject rules R1 to R6, flag rules F1 to F5.', es: 'Validar: esquema pandera, reglas de rechazo R1 a R6, reglas de marca F1 a F5.'},
+  {en: 'Load: SQLAlchemy writes kept rows, rejected rows and rules to SQLite (Postgres in CI).', es: 'Cargar: SQLAlchemy escribe filas conservadas, rechazadas y reglas en SQLite (Postgres en CI).'},
+  {en: 'Report: counts by rule, source and series, then this page.', es: 'Reporte: conteos por regla, fuente y serie, y luego esta página.'}];
+set('steps', STEPS.map(s => `<li>${T(s)}</li>`).join(''));
+set('method-meta', BB(l => l === 'en'
+  ? `Validated with pandera ${esc(D.pandera_version)}. The pipeline ran in ${nd(D.run_seconds, 1, l)} s.`
+  : `Validado con pandera ${esc(D.pandera_version)}. El pipeline se ejecutó en ${nd(D.run_seconds, 1, l)} s.`));
+set('src-wrap', `<table>${trHead([[{en: 'Dataset', es: 'Conjunto'}, 'l'], [{en: 'Content', es: 'Contenido'}, 'l'], [{en: 'Rows', es: 'Filas'}], [{en: 'Extracted (UTC)', es: 'Extraído (UTC)'}, 'l']])}<tbody>${
+  D.manifest.map(m => `<tr><td class="l mono"><a href="https://www.datos.gov.co/d/${esc(m.id)}">${esc(m.id)}</a></td><td class="l">${esc(m.name)}</td><td>${BN(l => n0(m.rows, l))}</td><td class="l mono">${esc(m.date)}</td></tr>`).join('')}</tbody></table>`);
+const REPO = 'https://github.com/soushiki/data-science/tree/main/projects/colombia-theft-quality';
+set('links', `<a href="${REPO}">${T({en: 'Project folder on GitHub', es: 'Carpeta del proyecto en GitHub'})}</a> · <a href="https://github.com/soushiki/data-science/blob/main/projects/colombia-theft-quality/reports/REJECTED.md">REJECTED.md</a>`);
+
+// language switch
+let lang = 'en';
+const label = (el, l) => { const v = el.getAttribute('data-al-' + l); if (v) el.setAttribute('aria-label', v); };
+const SCROLL_LABEL = {'ex-wrap': {en: 'Examples table, scrollable', es: 'Tabla de ejemplos, desplazable'}, 'unk-wrap': {en: 'Unknown fields table, scrollable', es: 'Tabla de campos desconocidos, desplazable'},
+  'br-wrap': {en: 'Breaks table, scrollable', es: 'Tabla de quiebres, desplazable'}, 'chg-wrap': {en: 'Changes table, scrollable', es: 'Tabla de cambios, desplazable'}, 'src-wrap': {en: 'Data sources table, scrollable', es: 'Tabla de fuentes de datos, desplazable'}};
+for (const id in SCROLL_LABEL) { const e = document.getElementById(id); e.setAttribute('data-al-en', SCROLL_LABEL[id].en); e.setAttribute('data-al-es', SCROLL_LABEL[id].es); }
+function setLang(l, save) {
+  lang = l; document.documentElement.lang = l;
+  if (save) { try { localStorage.setItem('lang', l); } catch (e) {} }
+  try { const u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(null, '', u); } catch (e) {}
+  document.querySelectorAll('[data-l]').forEach(el => el.setAttribute('aria-hidden', el.dataset.l === l ? 'false' : 'true'));
+  document.querySelectorAll('.sw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
+  document.querySelectorAll('[data-al-' + l + ']').forEach(el => label(el, l));
+  document.getElementById('back').href = '../?lang=' + l;
+}
+document.querySelectorAll('.sw button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.set, true)));
+(function () {
+  let l = null;
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'es') l = q; } catch (e) {}
+  if (!l) { try { const s = localStorage.getItem('lang'); if (s === 'en' || s === 'es') l = s; } catch (e) {} }
+  if (!l) l = (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+  setLang(l, false);
+})();
+</script>
+</body>
+</html>
