@@ -39,7 +39,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.wrap{max-width:none;margin:0;padding:0 clamp(16px,4vw,48px)}
 a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 a:hover{color:var(--accent)}
 a:focus-visible,button:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -66,7 +66,7 @@ p{max-width:68ch}
 .tile .l{font-size:13px;color:var(--muted);margin-top:6px}
 .tile.hl{border-color:var(--accent)}
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px}
-.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:24px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:24px}
 /* bilingual text: both languages share one grid cell, so a switch never moves the layout */
 .bi{display:inline-grid}
 .bi.blk{display:grid}
@@ -78,9 +78,23 @@ html[lang="es"] [data-l="es"]{visibility:visible}
 html[lang="es"] [data-l="en"]{visibility:hidden}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{font-family:Inter,sans-serif;fill:var(--muted);font-size:11px}
-svg .val{font:500 12px "JetBrains Mono",monospace;fill:var(--ink)}
-svg .rl{fill:var(--ink);font-size:12px}
-.scroll{position:relative;overflow-x:auto;max-width:100%;overflow-wrap:normal}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.bar-l{font-size:14px;color:var(--ink);margin-bottom:4px}
+.bar-track{display:flex;align-items:center;gap:8px}
+.bar{height:14px;border-radius:3px;background:var(--cool);flex:none}
+.bar-v{font-size:13px}
+.card.chart{max-width:1200px}
+.scroll{--sbg:var(--bg);--sh:color-mix(in srgb,var(--ink) 35%,transparent);
+  background:
+    linear-gradient(to right,var(--sbg) 30%,transparent) left center/40px 100% no-repeat local,
+    linear-gradient(to left,var(--sbg) 30%,transparent) right center/40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%,var(--sh),transparent) left center/20px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%,var(--sh),transparent) right center/20px 100% no-repeat scroll;
+  background-color:var(--sbg)}
+.card .scroll{--sbg:var(--surface)}
+.scroll{position:relative;overflow-x:auto;max-width:min(100%,1200px);overflow-wrap:normal}
+a .bi>[data-l]{text-decoration:underline;text-underline-offset:3px}
+.plinks{margin:16px 0 0;padding-left:18px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th:first-child,td:first-child{text-align:left}
@@ -109,6 +123,14 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
   .grid2,.lists{grid-template-columns:1fr}
 }
 @media (max-width:480px){.tiles{grid-template-columns:1fr}}
+@media print{
+  :root:not([data-theme="light"]),:root[data-theme]{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--line:#ccc;--accent:#9a3412;--accent-soft:#fde6d9;--cool:#3b5b7a;--cool-soft:#dfe7ef;--gray:#999;--mark-gray:#666}
+  .skip,.sw,#back{display:none}
+  .card{break-inside:avoid;transform:none}
+  section{padding:24px 0}
+  .scroll{overflow:visible;background:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:11px;color:var(--muted);word-break:break-all}
+}
 </style>
 </head>
 <body>
@@ -129,7 +151,7 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
   <section id="s-rules" aria-labelledby="h-rules">
     <h2 id="h-rules"></h2>
     <p class="body" id="rules-text"></p>
-    <div class="card"><div id="rules-chart"></div></div>
+    <div class="card chart"><div id="rules-chart"></div></div>
     <h3 style="margin-top:24px" id="h-ex"></h3>
     <div class="scroll" id="ex-wrap" tabindex="0" role="region"></div>
   </section>
@@ -160,7 +182,7 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
     <ol class="steps body" id="steps"></ol>
     <p class="body" id="method-meta"></p>
     <div class="scroll" id="src-wrap" tabindex="0" role="region"></div>
-    <p class="body" id="links"></p>
+    <div id="links"></div>
   </section>
 </div></main>
 <footer><div class="wrap"><span class="bi blk"><span data-l="en">Data: datos.gov.co, Policía Nacional theft datasets (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) and DANE DIVIPOLA (gdxc-w37w). Built with Python, pandas, pandera and SQLAlchemy. Charts are hand-drawn SVG with no dependencies.</span><span data-l="es" lang="es" aria-hidden="true">Datos: datos.gov.co, conjuntos de hurto de la Policía Nacional (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) y DIVIPOLA del DANE (gdxc-w37w). Construido con Python, pandas, pandera y SQLAlchemy. Los gráficos son SVG dibujados a mano, sin dependencias.</span></span></div></footer>
@@ -207,16 +229,10 @@ set('tiles', TILES.map(([k, lab]) => `<div class="card tile${k === 'usable' ? ' 
 // rules bar chart
 const RK = Object.keys(D.rejected_by_rule);
 const rmax = Math.max(1, ...RK.map(r => D.rejected_by_rule[r].total));
-const RW = 600, RH = 46;
-let svg = `<svg viewBox="0 0 ${RW} ${RK.length * RH}" role="img" data-al-en="Bar chart of rows rejected by rule R1 to R6. Values are in the labels." data-al-es="Gráfico de barras de filas rechazadas por regla R1 a R6. Los valores están en las etiquetas.">`;
-RK.forEach((r, i) => {
-  const y = i * RH, v = D.rejected_by_rule[r].total, w = Math.round(v / rmax * 440);
-  const nm = D.rules[r];
-  svg += ['en', 'es'].map(l => `<text data-l="${l}" class="rl" x="0" y="${y + 14}">${r} ${esc(l === 'en' ? nm.name_en : nm.name_es)}</text>`).join('');
-  if (w) svg += `<rect x="0" y="${y + 22}" width="${w}" height="14" rx="3" fill="var(--cool)"/>`;
-  svg += ['en', 'es'].map(l => `<text data-l="${l}" class="val" x="${w + 8}" y="${y + 34}">${n0(v, l)}</text>`).join('');
-});
-set('rules-chart', svg + '</svg>');
+set('rules-chart', `<ul class="bars" role="list">${RK.map(r => {
+  const v = D.rejected_by_rule[r].total, nm = D.rules[r], f = (v / rmax).toFixed(4);
+  return `<li class="bar-row"><div class="bar-l">${B(l => `${r} ${esc(l === 'en' ? nm.name_en : nm.name_es)}`)}</div><div class="bar-track">${v ? `<div class="bar" aria-hidden="true" style="width:calc((100% - 11ch) * ${f})"></div>` : ''}<span class="bar-v mono">${B(l => n0(v, l))}</span></div></li>`;
+}).join('')}</ul>`);
 const rsum = RK.reduce((t, r) => t + D.rejected_by_rule[r].total, 0);
 const fewK = l => (TOT.read / 1e6).toLocaleString(l === 'es' ? 'es-CO' : 'en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 set('rules-text', BB(l => l === 'en'
@@ -225,7 +241,7 @@ set('rules-text', BB(l => l === 'en'
 set('h-ex', T({en: 'Examples', es: 'Ejemplos'}));
 const trHead = cells => `<thead><tr>${cells.map((c, i) => `<th scope="col" class="${c[1] || ''}">${T(c[0])}</th>`).join('')}</tr></thead>`;
 set('ex-wrap', `<table>${trHead([[{en: 'Source', es: 'Fuente'}, 'l'], [{en: 'Column', es: 'Columna'}, 'l'], [{en: 'Value', es: 'Valor'}, 'l']])}<tbody>${
-  D.examples.map(e => `<tr><td class="mono">${esc(e.fuente)}</td><td class="mono">${esc(e.columna)}</td><td class="l mono">${esc(e.valor)}</td></tr>`).join('')}</tbody></table>`);
+  D.examples.map(e => `<tr><td class="l mono">${esc(e.fuente)}</td><td class="l mono">${esc(e.columna)}</td><td class="l mono">${e.valor == null || String(e.valor).trim() === '' ? `<span class="muted">${B(l => l === 'en' ? '(blank)' : '(vacío)')}</span>` : esc(e.valor)}</td></tr>`).join('')}</tbody></table>`);
 
 // unknown fields by source
 const fcol = c => Object.values(D.flags).find(f => f.column === c);
@@ -256,8 +272,12 @@ const lineChart = s => {
   [0, .5, 1].forEach(f => { const yy = y(mx * f);
     h += `<line x1="${PL}" x2="${PR}" y1="${yy}" y2="${yy}" stroke="var(--gray)" stroke-width="1"/>`; });
   [0, 1].forEach(f => { h += ['en', 'es'].map(l => `<text data-l="${l}" x="${PL - 6}" y="${y(mx * f) + 4}" text-anchor="end">${n0(Math.round(mx * f), l)}</text>`).join(''); });
-  s.months.forEach((m, i) => { if (m.endsWith('-01') && (+m.slice(0, 4)) % 4 === 0)
-    h += `<text x="${x(i)}" y="${SH - 14}" text-anchor="middle">${m.slice(0, 4)}</text>`; });
+  const ticks = [];
+  s.months.forEach((m, i) => { if (m.endsWith('-01') && (+m.slice(0, 4)) % 4 === 0) ticks.push(i); });
+  if (ticks.length < 2) {
+    h += `<text x="${x(0)}" y="${SH - 14}" text-anchor="start">${s.months[0].slice(0, 4)}</text>`;
+    h += `<text x="${x(n - 1)}" y="${SH - 14}" text-anchor="end">${s.months[n - 1].slice(0, 4)}</text>`;
+  } else ticks.forEach(i => { h += `<text x="${x(i)}" y="${SH - 14}" text-anchor="middle">${s.months[i].slice(0, 4)}</text>`; });
   if (p0 >= 0) {
     h += `<rect x="${x(p0)}" y="${PT}" width="${PR - x(p0)}" height="${PB - PT}" fill="var(--cool-soft)"/>`;
     h += ['en', 'es'].map(l => `<text data-l="${l}" x="${PR}" y="${PT - 6}" text-anchor="end">${l === 'en' ? '2026 partial' : '2026 parcial'}</text>`).join('');
@@ -335,7 +355,7 @@ set('method-meta', BB(l => l === 'en'
 set('src-wrap', `<table>${trHead([[{en: 'Dataset', es: 'Conjunto'}, 'l'], [{en: 'Content', es: 'Contenido'}, 'l'], [{en: 'Rows', es: 'Filas'}], [{en: 'Extracted (UTC)', es: 'Extraído (UTC)'}, 'l']])}<tbody>${
   D.manifest.map(m => `<tr><td class="l mono"><a href="https://www.datos.gov.co/d/${esc(m.id)}">${esc(m.id)}</a></td><td class="l">${esc(m.name)}</td><td>${BN(l => n0(m.rows, l))}</td><td class="l mono">${esc(m.date)}</td></tr>`).join('')}</tbody></table>`);
 const REPO = 'https://github.com/soushiki/data-science/tree/main/projects/colombia-theft-quality';
-set('links', `<a href="${REPO}">${T({en: 'Project folder on GitHub', es: 'Carpeta del proyecto en GitHub'})}</a> · <a href="https://github.com/soushiki/data-science/blob/main/projects/colombia-theft-quality/reports/REJECTED.md">REJECTED.md</a>`);
+set('links', `<ul class="plinks"><li><a href="${REPO}">${T({en: 'Project folder on GitHub', es: 'Carpeta del proyecto en GitHub'})}</a></li><li><a href="https://github.com/soushiki/data-science/blob/main/projects/colombia-theft-quality/reports/REJECTED.md">REJECTED.md</a></li></ul>`);
 
 // language switch
 let lang = 'en';
