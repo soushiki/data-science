@@ -9,24 +9,29 @@ if(l!=='es'&&l!=='en')l=(navigator.language||'').toLowerCase().startsWith('es')?
 document.documentElement.lang=l})()</script>
 <title>Sebastian Herrera CV</title>
 <meta name="description" content="Data science CV of Sebastian Herrera Claro: forecasting, experimentation and machine learning on real public data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* fonts from this site; the fallbacks have the same size as the real font, so the swap moves nothing */
+@font-face{font-family:Inter;src:url(../fonts/inter-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../fonts/jetbrains-mono-latin.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Inter Fallback";src:local("Arial");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+@font-face{font-family:"Mono Fallback";src:local("Courier New");ascent-override:102%;descent-override:30%;line-gap-override:0%}
 :root{--bg:#f7f6f3;--paper:#fff;--ink:#1c1b19;--muted:#5f5c56;--line:#e4e1da;--accent:#d9480f}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141412;--paper:#1d1c1a;--ink:#ecebe7;--muted:#a19d95;--line:#33312d;--accent:#ff7a3d}}
 :root[data-theme="dark"]{--bg:#141412;--paper:#1d1c1a;--ink:#ecebe7;--muted:#a19d95;--line:#33312d;--accent:#ff7a3d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{font:14px/1.5 Inter,"Inter Fallback",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .bar{max-width:820px;margin:24px auto 0;padding:0 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.bar button,.bar a{font:500 13px Inter,sans-serif;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer}
+.bar button,.bar a{font:500 13px Inter,"Inter Fallback",sans-serif;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer}
 .bar button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .page{max-width:820px;margin:12px auto 48px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:44px 48px}
 header h1{font-size:28px;letter-spacing:-.02em;margin:0;line-height:1.15}
-header .role{font:500 12px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:6px 0 10px}
+header .role{font:500 12px "JetBrains Mono","Mono Fallback",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:6px 0 10px}
 header .contact{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px}
 header .contact a{color:inherit}
-h2{font:600 11px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:24px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+h2{font:600 11px "JetBrains Mono","Mono Fallback",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:24px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}
 p{margin:0}
 .proj{margin:0 0 13px}
 .proj .head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}

@@ -13,17 +13,22 @@
 <meta property="og:image:height" content="627">
 <meta property="og:url" content="https://soushiki.github.io/data-science/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* fonts from this site; the fallbacks have the same size as the real font, so the swap moves nothing */
+@font-face{font-family:Inter;src:url(fonts/inter-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono-latin.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Inter Fallback";src:local("Arial");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+@font-face{font-family:"Mono Fallback";src:local("Courier New");ascent-override:102%;descent-override:30%;line-gap-override:0%}
 :root{--bg:#f7f6f3;--surface:#fff;--ink:#1c1b19;--muted:#6b6862;--line:#e4e1da;--accent:#d9480f}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141412;--surface:#1d1c1a;--ink:#ecebe7;--muted:#a19d95;--line:#33312d;--accent:#ff7a3d}}
 :root[data-theme="dark"]{--bg:#141412;--surface:#1d1c1a;--ink:#ecebe7;--muted:#a19d95;--line:#33312d;--accent:#ff7a3d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{font:16px/1.6 Inter,"Inter Fallback",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:960px;margin:0 auto;padding:72px 16px}
-.eyebrow{font:500 12px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.eyebrow{font:500 12px "JetBrains Mono","Mono Fallback",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.025em;line-height:1.1;margin:12px 0 14px}
 .lede{color:var(--muted);font-size:18px;max-width:58ch;margin:0 0 48px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
@@ -32,8 +37,8 @@ a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .card h2{font-size:19px;margin:8px 0 6px;letter-spacing:-.01em}
 .card p{color:var(--muted);font-size:14px;margin:0 0 14px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags span{font:500 11px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--muted)}
-.stat{font:600 13px Inter,sans-serif;color:var(--accent)}
+.tags span{font:500 11px "JetBrains Mono","Mono Fallback",monospace;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--muted)}
+.stat{font:600 13px Inter,"Inter Fallback",sans-serif;color:var(--accent)}
 .soon{border:1px dashed var(--line);border-radius:12px;padding:22px;color:var(--muted);font-size:14px;display:flex;align-items:center;justify-content:center;min-height:180px}
 footer{margin-top:56px;color:var(--muted);font-size:14px}
 footer a{color:inherit}
@@ -41,7 +46,7 @@ footer a{color:inherit}
 html[lang="es"] [data-l="en"]{display:none}
 html[lang="es"] [data-l="es"]{display:revert}
 .lt span{opacity:.5}.lt span.on{opacity:1;font-weight:700}
-.btn{font:500 14px Inter,sans-serif;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer;display:inline-block}
+.btn{font:500 14px Inter,"Inter Fallback",sans-serif;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer;display:inline-block}
 .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .links{display:flex;gap:10px;flex-wrap:wrap;margin:-32px 0 40px}
 </style>
