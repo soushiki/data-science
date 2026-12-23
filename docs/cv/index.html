@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* language before the first paint, so a saved choice never flashes the other one */
+(function(){var l=null;try{l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en')l=localStorage.getItem('lang')||localStorage.getItem('cv-lang')}catch(e){}
+if(l!=='es'&&l!=='en')l=(navigator.language||'').toLowerCase().startsWith('es')?'es':'en';
+document.documentElement.lang=l})()</script>
 <title>Sebastian Herrera CV</title>
 <meta name="description" content="Data science CV of Sebastian Herrera Claro: forecasting, experimentation and machine learning on real public data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,6 +67,7 @@ html[lang="es"] [data-l="es"]{display:revert}
   <a href="cv-es.pdf" data-l="es">Descargar PDF</a>
   <a href="../" data-keep>Portfolio</a>
 </div>
+<script>document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.set===document.documentElement.lang)))</script>
 
 <main class="page">
   <header>

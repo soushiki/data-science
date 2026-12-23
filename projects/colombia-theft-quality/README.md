@@ -21,7 +21,7 @@ python -m pytest                # tests on tests/fixtures (no network)
 3. `src/validate.py`: pandera schema, reject rules R1-R6, flag rules F1-F5. Rule text: `src/rules.py`.
 4. `src/db.py`: SQLAlchemy Core, tables `hurtos`, `rechazos`, `reglas`, `ejecuciones`; dropped and recreated each run.
 5. `src/report.py`: `reports/quality_report.json` (dashboard data) and `reports/REJECTED.md`.
-6. `src/build_site.py`: inlines the report data into `site/template.html` and writes `docs/colombia-theft-quality/index.html`.
+6. `src/build_site.py`: renders the report data into `site/template.html` at build time (needs Node.js on PATH) and writes `docs/colombia-theft-quality/index.html`.
 
 After every run the check read = kept + rejected must hold for each source, or the run stops.
 

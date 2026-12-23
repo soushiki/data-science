@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* language before the first paint, so a saved choice never flashes the other one */
+(function(){var l=null;try{l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en')l=localStorage.getItem('lang')}catch(e){}
+if(l!=='es'&&l!=='en')l=(navigator.language||'').toLowerCase().startsWith('es')?'es':'en';
+document.documentElement.lang=l})()</script>
 <title>How much of Colombia's police theft data can you use as-is?</title>
 <meta name="description" content="55.7% of 1.35M rows in Colombia's three police theft datasets are usable as-is. A pandera and SQLAlchemy data quality report.">
 <link rel="canonical" href="https://soushiki.github.io/data-science/colombia-theft-quality/">
@@ -142,6 +146,7 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
   <div class="topbar">
     <a id="back" href="../"><span class="bi"><span data-l="en">← All projects</span><span data-l="es" lang="es" aria-hidden="true">← Todos los proyectos</span></span></a>
     <div class="sw" role="group" aria-label="Language / Idioma"><button type="button" data-set="en" aria-pressed="true">EN</button><button type="button" data-set="es" aria-pressed="false">ES</button></div>
+    <script>document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.set===document.documentElement.lang)))</script>
   </div>
   <h1><span class="bi blk"><span data-l="en">How much of Colombia's police theft data can you use as-is?</span><span data-l="es" lang="es" aria-hidden="true">¿Cuánto de los datos de hurto de la Policía se puede usar tal cual?</span></span></h1>
   <p class="answer body" id="answer"></p>
@@ -190,7 +195,7 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
 </div></main>
 <footer><div class="wrap"><span class="bi blk"><span data-l="en">Data: datos.gov.co, Policía Nacional theft datasets (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) and DANE DIVIPOLA (gdxc-w37w). Built with Python, pandas, pandera and SQLAlchemy. Charts are hand-drawn SVG with no dependencies.</span><span data-l="es" lang="es" aria-hidden="true">Datos: datos.gov.co, conjuntos de hurto de la Policía Nacional (9vha-vh9n, 6sqw-8cg5, d4fr-sbn2) y DIVIPOLA del DANE (gdxc-w37w). Construido con Python, pandas, pandera y SQLAlchemy. Los gráficos son SVG dibujados a mano, sin dependencias.</span></span></div></footer>
 
-<script>
+<script id="render">
 const D = /*__DATA__*/null;
 const NF = {en: new Intl.NumberFormat('en-US'), es: new Intl.NumberFormat('es-CO')};
 const n0 = (v, l) => NF[l].format(v);
@@ -359,7 +364,8 @@ set('src-wrap', `<table>${trHead([[{en: 'Dataset', es: 'Conjunto'}, 'l'], [{en: 
   D.manifest.map(m => `<tr><td class="l mono"><a href="https://www.datos.gov.co/d/${esc(m.id)}">${esc(m.id)}</a></td><td class="l">${esc(m.name)}</td><td>${BN(l => n0(m.rows, l))}</td><td class="l mono">${esc(m.date)}</td></tr>`).join('')}</tbody></table>`);
 const REPO = 'https://github.com/soushiki/data-science/tree/main/projects/colombia-theft-quality';
 set('links', `<ul class="plinks"><li><a href="${REPO}">${T({en: 'Project folder on GitHub', es: 'Carpeta del proyecto en GitHub'})}</a></li><li><a href="https://github.com/soushiki/data-science/blob/main/projects/colombia-theft-quality/reports/REJECTED.md">REJECTED.md</a></li></ul>`);
-
+</script>
+<script>
 // language switch
 let lang = 'en';
 const label = (el, l) => { const v = el.getAttribute('data-al-' + l); if (v) el.setAttribute('aria-label', v); };
