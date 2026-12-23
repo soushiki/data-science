@@ -1,4 +1,4 @@
-"""Shared page build for the three dashboards: prerender the script's output into the empty elements."""
+"""Shared page build for the three dashboards: prerender the script's output into the empty and data-v elements."""
 from __future__ import annotations
 
 import json
@@ -10,8 +10,8 @@ PRERENDER = Path(__file__).resolve().with_name("dashboard_prerender.mjs")
 SCRIPT = re.compile(r"<script>(?:(?!</script>).)*?const D =", re.DOTALL)
 
 
-def prerender(html: str) -> dict[str, dict]:
-    """Run the page's script in Node. Returns {element id: {en, es, ratio}}."""
+def prerender(html: str) -> dict[str, dict[str, dict]]:
+    """Run the page's script in Node. Returns {boxes: {element id: {en, es, ratio}}, values: {data-v name: {en, es}}}."""
     try:
         run = subprocess.run(["node", str(PRERENDER)], input=json.dumps({"html": html}),
                              capture_output=True, encoding="utf-8")
@@ -26,13 +26,13 @@ def _both(tag: str, en: str, es: str) -> str:
     return "".join(f'<{tag} data-l="{lang}" class="pre">{inner}</{tag}>' for lang, inner in (("en", en), ("es", es)))
 
 
-def fill(html: str, rendered: dict[str, dict]) -> str:
-    """Put text in both languages, or the chart size, into the empty element with each id."""
+def fill(html: str, rendered: dict[str, dict[str, dict]]) -> str:
+    """Put text in both languages, or the chart size, into the empty element with each id, and each data-v value."""
     script = SCRIPT.search(html)
     if not script:
         raise ValueError('no <script> with "const D =" in the template')
     body, rest = html[:script.start()], html[script.start():]
-    for key, item in rendered.items():
+    for key, item in rendered["boxes"].items():
         empty = re.compile(rf'<(\w+)([^>]*\sid="{re.escape(key)}"[^>]*)></\1>')
         found = list(empty.finditer(body))
         if len(found) != 1:
@@ -52,7 +52,26 @@ def fill(html: str, rendered: dict[str, dict]) -> str:
     left = [m[2] for m in re.finditer(r'<(\w+)[^>]*\sid="([^"]+)"[^>]*></\1>', body) if m[2] != "tip" and "data-pre" not in m[0]]
     if left:
         raise ValueError(f"elements left empty by the render script: {', '.join(left)}")
+    body = _fill_values(body, rendered["values"])
     return body + rest
+
+
+def _fill_values(body: str, values: dict[str, dict[str, str]]) -> str:
+    """Put each value into every empty element with its data-v name."""
+    missing = set(re.findall(r'\sdata-v="([^"]*)"', body)) - set(values)
+    if missing:
+        raise ValueError(f"data-v elements with no value: {', '.join(sorted(missing))}")
+    for name, item in values.items():
+        empty = re.compile(rf'(<(\w+)[^>]*\sdata-v="{re.escape(name)}"[^>]*>)(</\2>)')
+        en, es = item["en"], item["es"]
+        text = en if en == es else _both("span", en, es)
+        body, count = empty.subn(lambda m: m[1] + text + m[3], body)
+        if not count:
+            raise ValueError(f'data-v="{name}" matches no empty element')
+    left = [m[2] for m in re.finditer(r'<(\w+)[^>]*\sdata-v="([^"]*)"[^>]*></\1>', body)]
+    if left:
+        raise ValueError(f"data-v elements left empty: {', '.join(left)}")
+    return body
 
 
 def render_page(html: str) -> str:

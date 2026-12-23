@@ -1,5 +1,6 @@
 // Build-time run of a dashboard's end-of-body script against a small stub DOM (no packages).
-// stdin: JSON {html}. stdout: JSON {id: {en, es, ratio}} for every element that is empty in the page.
+// stdin: JSON {html}. stdout: JSON {boxes: {id: {en, es, ratio}}, values: {name: {en, es}}}:
+// boxes for every element with an id that is empty in the page, values for every [data-v=name] element.
 import fs from 'fs';
 import vm from 'vm';
 
@@ -131,8 +132,16 @@ function run(html, script, lang) {
     // theme colors stay variables, so the prerendered legends follow light and dark
     getComputedStyle: () => ({getPropertyValue: name => `var(${name})`})
   });
-  return new Map(template.filter(n => n.empty && n.attrs.has('id') && n.attrs.get('id') !== 'tip')
+  const values = new Map();
+  for (const node of template.filter(n => n.attrs.has('data-v'))) {
+    const name = node.attrs.get('data-v');
+    if (!node.raw) no(`data-v="${name}" left unfilled by the script`);
+    if (values.has(name) && values.get(name) !== node.raw) no(`data-v="${name}" with two different values`);
+    values.set(name, node.raw);
+  }
+  const boxes = new Map(template.filter(n => n.empty && n.attrs.has('id') && n.attrs.get('id') !== 'tip')
     .map(n => [n.attrs.get('id'), n]));
+  return {boxes, values};
 }
 
 function ratio(id, node) {
@@ -147,11 +156,12 @@ const {html} = JSON.parse(fs.readFileSync(0, 'utf8'));
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('const D ='));
 if (scripts.length !== 1) no(`${scripts.length} scripts with "const D =" (expected one)`);
 const en = run(html, scripts[0], 'en'), es = run(html, scripts[0], 'es');
-const out = {};
-for (const [id, node] of en) {
-  const a = ratio(id, node), b = ratio(id, es.get(id));
+const boxes = {};
+for (const [id, node] of en.boxes) {
+  const a = ratio(id, node), b = ratio(id, es.boxes.get(id));
   if (!a !== !b) no(`#${id} being a chart in one language only`);
-  out[id] = a ? {en: null, es: null, ratio: a === b ? a : {en: a, es: b}}
-    : {en: inner(node), es: inner(es.get(id)), ratio: null};
+  boxes[id] = a ? {en: null, es: null, ratio: a === b ? a : {en: a, es: b}}
+    : {en: inner(node), es: inner(es.boxes.get(id)), ratio: null};
 }
-process.stdout.write(JSON.stringify(out));
+const values = Object.fromEntries([...en.values].map(([name, text]) => [name, {en: text, es: es.values.get(name)}]));
+process.stdout.write(JSON.stringify({boxes, values}));
