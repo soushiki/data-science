@@ -86,6 +86,9 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:14px}
 [data-l="es"]{display:none}
 html[lang="es"] [data-l="en"]{display:none}
 html[lang="es"] [data-l="es"]{display:revert}
+/* boxes filled at build time: only the current language, and the wrapper takes no part in the layout */
+.pre{display:none!important}
+html:not([lang="es"]) .pre[data-l="en"],html[lang="es"] .pre[data-l="es"]{display:contents!important}
 .lt span{opacity:.5}.lt span.on{opacity:1;font-weight:700}
 .tag{white-space:nowrap}
 </style>
@@ -340,6 +343,8 @@ function render(){
    legend('lg_daily',[[tr('actual'),ink],[tr('neso'),cool],[tr('mine'),accent]]);}
 }
 setLang(lang,false);
+// drop the build-time content in the same task as the first render, so nothing moves
+document.querySelectorAll('[data-pre]').forEach(e=>{e.replaceChildren();if(e.style.aspectRatio)e.removeAttribute('style');e.removeAttribute('data-pre')});
 render();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 </script>

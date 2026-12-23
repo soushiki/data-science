@@ -106,4 +106,5 @@ src/
   export_dashboard.py  aggregates for the web dashboard
   build_site.py        inlines data into ../../docs/email-uplift/index.html
 site/template.html     dashboard source (dependency-free SVG charts)
+                     (Node.js must be on PATH to build the page)
 ```

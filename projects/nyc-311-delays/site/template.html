@@ -84,6 +84,9 @@ code{font:13px "JetBrains Mono","Mono Fallback",monospace;background:var(--line)
 [data-l="es"]{display:none}
 html[lang="es"] [data-l="en"]{display:none}
 html[lang="es"] [data-l="es"]{display:revert}
+/* boxes filled at build time: only the current language, and the wrapper takes no part in the layout */
+.pre{display:none!important}
+html:not([lang="es"]) .pre[data-l="en"],html[lang="es"] .pre[data-l="es"]{display:contents!important}
 .lt span{opacity:.5}.lt span.on{opacity:1;font-weight:700}
 html[lang="es"] tr.best td:first-child::after{content:"mejor"}
 button.btn{cursor:pointer}
@@ -309,6 +312,8 @@ function render(){
    ms.forEach((r,i)=>{el('circle',{cx:m.l+i*bw+bw/2,cy:Y(r.missed_rate),r:3.5,fill:accent},s);txt(s,m.l+i*bw+bw/2,Y(r.missed_rate)-9,pct(r.missed_rate),{class:'val','text-anchor':'middle'})});}
 }
 setLang(lang,false);
+// drop the build-time content in the same task as the first render, so nothing moves
+document.querySelectorAll('[data-pre]').forEach(e=>{e.replaceChildren();if(e.style.aspectRatio)e.removeAttribute('style');e.removeAttribute('data-pre')});
 render();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 </script>
